@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kategori Barang — Panti Asuhan Putri 'Aisyiyah</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+<div id="g-load"><div class="spinner"></div></div>
+<div class="app">
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main" id="mainWrap">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div><h1 class="page-title">🗂️ Kategori Barang</h1><p class="page-desc">Kelola kategori pengelompokan barang</p></div>
+        <button class="btn btn-primary" onclick="openModal()" id="btnAdd">+ Tambah Kategori</button>
+      </div>
+
+      <div id="catGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-bottom:16px">
+        <div style="padding:24px;text-align:center;color:var(--text-muted)">Memuat...</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="modal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><h3 class="modal-title" id="modalTitle">Tambah Kategori</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-group"><label>Nama Kategori <span style="color:var(--red)">*</span></label>
+        <input type="text" class="form-control" id="fName" required placeholder="cth: Makanan & Minuman"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Icon (FontAwesome)</label>
+          <input type="text" class="form-control" id="fIcon" placeholder='<i class="fa-solid fa-box"></i>' value='<i class="fa-solid fa-box"></i>'></div>
+        <div class="form-group"><label>Warna</label>
+          <input type="color" class="form-control" id="fColor" value="#6366f1" style="padding:4px;height:38px;cursor:pointer"></div>
+      </div>
+      <div class="form-group"><label>Deskripsi</label>
+        <textarea class="form-control" id="fDesc" rows="2" placeholder="Keterangan kategori..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveCategory()" id="btnSave"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+const canManage = canSee('admin');
+if (!canManage) document.getElementById('btnAdd').style.display = 'none';
+
+async function load() {
+  const grid = document.getElementById('catGrid');
+  try {
+    const res = await api.get('/categories');
+    const cats = res.data || [];
+    if (!cats.length) { grid.innerHTML = '<div style="grid-column:1/-1;padding:36px;text-align:center;color:var(--text-muted)">📭 Belum ada kategori.</div>'; return; }
+    grid.innerHTML = cats.map(c => `
+      <div class="card" style="overflow:hidden">
+        <div style="height:6px;background:${c.color}"></div>
+        <div class="card-body" style="display:flex;align-items:center;gap:12px">
+          <div style="width:42px;height:42px;border-radius:10px;background:${c.color}20;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${c.icon}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:13.5px">${c.name}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${c.items_count || 0} Barang Terdaftar</div>
+          </div>
+          ${canManage ? `<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+            <button class="btn-icon edit" onclick='editCat(${JSON.stringify(c).replace(/'/g,"&#39;")})' title="Edit"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn-icon del" onclick="deleteCat(${c.id},'${c.name.replace(/'/g,"\\'")}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+          </div>` : ''}
+        </div>
+      </div>`).join('');
+  } catch(e) { grid.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted)">Gagal memuat kategori.</div>'; }
+}
+
+function openModal() {
+  document.getElementById('editId').value = '';
+  document.getElementById('modalTitle').textContent = 'Tambah Kategori';
+  document.getElementById('fName').value = '';
+  document.getElementById('fIcon').value = '<i class="fa-solid fa-box"></i>';
+  document.getElementById('fColor').value = '#6366f1';
+  document.getElementById('fDesc').value = '';
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+function editCat(c) {
+  document.getElementById('editId').value = c.id;
+  document.getElementById('modalTitle').textContent = 'Edit Kategori';
+  document.getElementById('fName').value = c.name;
+  document.getElementById('fIcon').value = c.icon || '<i class="fa-solid fa-box"></i>';
+  document.getElementById('fColor').value = c.color || '#6366f1';
+  document.getElementById('fDesc').value = c.description || '';
+  document.getElementById('modal').classList.add('show');
+}
+
+async function saveCategory() {
+  const id = document.getElementById('editId').value;
+  const body = {
+    name: document.getElementById('fName').value.trim(),
+    icon: document.getElementById('fIcon').value.trim() || '<i class="fa-solid fa-box"></i>',
+    color: document.getElementById('fColor').value,
+    description: document.getElementById('fDesc').value.trim() || null,
+  };
+  if (!body.name) { utils.showError('Nama kategori wajib diisi.'); return; }
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    if (id) await api.put(`/categories/${id}`, body);
+    else await api.post('/categories', body);
+    utils.showSuccess('Kategori disimpan!'); closeModal(); load();
+  } catch(e) { utils.showError(e.message || 'Gagal menyimpan.'); }
+  btn.disabled = false; btn.textContent = '<i class="fa-solid fa-floppy-disk"></i> Simpan';
+}
+
+async function deleteCat(id, name) {
+  const r = await utils.showConfirm(`Hapus kategori "${name}"? Barang yang terhubung akan terpengaruh.`, 'Ya, Hapus');
+  if (!r.isConfirmed) return;
+  try { await api.delete(`/categories/${id}`); utils.showSuccess('Kategori dihapus.'); load(); }
+  catch(e) { utils.showError(e.message); }
+}
+
+load();
+</script>
+</body></html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log Aktivitas</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<body>
+<div class="app"><aside id="sidebar" class="sidebar"></aside><div class="main" id="mainWrap">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+<div class="page-header"><div><h2 class="page-title">?? Log Aktivitas</h2><p class="page-desc">Riwayat semua tindakan pengguna di sistem</p></div></div>
+<div class="card"><div class="card-body">
+<div class="table-wrap"><table><thead><tr><th>No</th><th>Waktu</th><th>User</th><th>Aksi</th><th>Deskripsi</th><th>IP</th></tr></thead>
+<tbody id="tableBody"></tbody></table></div>
+</div></div></main></div></div>
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script><script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+async function load(){
+  const res=await api.get('/activity-logs?per_page=100'); const rows=res.data.data||[];
+  document.getElementById('tableBody').innerHTML=rows.length?rows.map((r,i)=>`<tr>
+    <td>${i+1}</td><td style="white-space:nowrap">${utils.formatDate(r.created_at)}</td>
+    <td>${r.user?.name||'System'}</td><td>${utils.badge(r.action)}</td>
+    <td style="font-size:12px">${r.description}</td><td style="font-size:11px;color:#94a3b8">${r.ip_address||'-'}</td>
+  </tr>`).join(''):utils.emptyRow(9, );
+}
+load();
+</script>
+</body></html>
+
+

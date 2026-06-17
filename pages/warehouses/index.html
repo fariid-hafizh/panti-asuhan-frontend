@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gudang</title><link rel="stylesheet" href="/assets/css/style.css"><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script></head>
+<body>
+<div class="app"><aside id="sidebar" class="sidebar"></aside><div class="main" id="mainWrap">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+<div class="page-header"><div><h2 class="page-title">?? Manajemen Gudang</h2><p class="page-desc">Kelola lokasi penyimpanan barang</p></div>
+<button class="btn btn-primary" onclick="openModal()">+ Tambah Gudang</button></div>
+<div class="card"><div class="card-body">
+<div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Gudang</th><th>Lokasi</th><th>Kapasitas</th><th>Catatan</th><th>Aksi</th></tr></thead>
+<tbody id="tableBody"></tbody></table></div>
+</div></div></main></div></div>
+
+<div class="overlay" id="modal"><div class="modal">
+<div class="modal-header"><h3 class="modal-title" id="modalTitle">Tambah Gudang</h3><button class="modal-close" onclick="closeModal()">?</button></div>
+<div class="modal-body">
+  <input type="hidden" id="editId">
+  <div class="form-group"><label>Nama Gudang</label><input type="text" class="form-control" id="fName" required></div>
+  <div class="form-group"><label>Detail Lokasi</label><input type="text" class="form-control" id="fLoc" placeholder="cth: Lantai 1, Gedung Utama"></div>
+  <div class="form-group"><label>Kapasitas (unit)</label><input type="number" class="form-control" id="fCap" min="1" placeholder="Opsional"></div>
+  <div class="form-group"><label>Catatan</label><textarea class="form-control" id="fNotes" rows="2"></textarea></div>
+</div>
+<div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="save()">?? Simpan</button></div>
+</div></div>
+
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script><script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+async function load(){
+  const res=await api.get('/warehouses'); const rows=res.data||[];
+  document.getElementById('tableBody').innerHTML=rows.length?rows.map((r,i)=>`<tr>
+    <td>${i+1}</td><td><strong>${r.name}</strong></td><td>${r.location_detail||'-'}</td>
+    <td>${r.capacity?utils.formatNum(r.capacity)+' unit':'-'}</td><td>${r.notes||'-'}</td>
+    <td><button class="btn-icon edit" onclick="editWarehouse(${JSON.stringify(r).replace(/"/g,'&quot;')})">??</button>
+    <button class="btn-icon del" onclick="deleteWarehouse(${r.id},'${r.name}')">???</button></td>
+  </tr>`).join(''):utils.emptyRow(9, );
+}
+function openModal(){document.getElementById('modal').classList.add('show');document.getElementById('editId').value='';document.getElementById('fName').value='';document.getElementById('fLoc').value='';document.getElementById('fCap').value='';document.getElementById('fNotes').value='';document.getElementById('modalTitle').textContent='Tambah Gudang';}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+function editWarehouse(w){document.getElementById('modal').classList.add('show');document.getElementById('modalTitle').textContent='Edit Gudang';document.getElementById('editId').value=w.id;document.getElementById('fName').value=w.name;document.getElementById('fLoc').value=w.location_detail||'';document.getElementById('fCap').value=w.capacity||'';document.getElementById('fNotes').value=w.notes||'';}
+async function save(){
+  const id=document.getElementById('editId').value;
+  const body={name:document.getElementById('fName').value,location_detail:document.getElementById('fLoc').value||null,capacity:document.getElementById('fCap').value?+document.getElementById('fCap').value:null,notes:document.getElementById('fNotes').value||null};
+  try{if(id)await api.put(`/warehouses/${id}`,body);else await api.post('/warehouses',body);utils.showSuccess('Gudang disimpan!');closeModal();load();}catch(err){utils.showError(err.message);}
+}
+async function deleteWarehouse(id,name){const r=await utils.showConfirm(`Hapus gudang "${name}"?`);if(!r.isConfirmed)return;try{await api.delete(`/warehouses/${id}`);utils.showSuccess('Gudang dihapus.');load();}catch(err){utils.showError(err.message);}}
+load();
+</script>
+</body></html>
+
+

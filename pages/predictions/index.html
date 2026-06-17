@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prediksi Kebutuhan</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<body>
+<div class="app"><aside id="sidebar" class="sidebar"></aside><div class="main" id="mainWrap">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+<div class="page-header"><div><h2 class="page-title">?? Prediksi Kebutuhan</h2><p class="page-desc">Estimasi kebutuhan barang berdasarkan rata-rata pemakaian 30 hari</p></div></div>
+<div class="alert alert-info" style="margin-bottom:16px">?? Prediksi dihitung dari rata-rata barang keluar dalam <strong>30 hari terakhir</strong>. Kolom "Rekomendasi Beli" menunjukkan jumlah yang perlu diadakan untuk 30 hari ke depan.</div>
+<div class="card"><div class="card-body">
+<div class="table-wrap"><table><thead><tr><th>Nama Barang</th><th>Kategori</th><th>Stok Saat Ini</th><th>Rata-rata/Hari</th><th>Prediksi 30 Hari</th><th>Sisa (Hari)</th><th>Rekomendasi Beli</th><th>Status</th></tr></thead>
+<tbody id="tableBody"><tr><td colspan="8" class="text-center text-muted">Memuat...</td></tr></tbody></table>
+</div></div></div></main></div></div>
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script><script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+async function load(){
+  const res=await api.get('/predictions');
+  const tb=document.getElementById('tableBody');
+  tb.innerHTML=res.data.length?res.data.map(r=>`<tr>
+    <td><strong>${r.name}</strong></td><td>${r.category}</td>
+    <td>${r.current_stock} ${r.unit}</td><td>${r.avg_daily}/hari</td>
+    <td>${r.predicted_30d} ${r.unit}</td>
+    <td>${r.days_left!==null?(r.days_left>0?r.days_left+' hari':'<span style="color:#ef4444">Habis</span>'):'8'}</td>
+    <td><strong style="color:${r.recommended>0?'#ef4444':'#16A34A'}">${r.recommended} ${r.unit}</strong></td>
+    <td>${utils.badge(r.status)}</td>
+  </tr>`).join(''):utils.emptyRow(9, 'Belum ada data pemakaian.');
+}
+load();
+</script>
+</body></html>
+
+

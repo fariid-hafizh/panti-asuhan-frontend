@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Backup & Restore</title><link rel="stylesheet" href="/assets/css/style.css"><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script></head>
+<body>
+<div class="app"><aside id="sidebar" class="sidebar"></aside><div class="main" id="mainWrap">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+<div class="page-header"><div><h2 class="page-title">?? Backup &amp; Restore</h2><p class="page-desc">Lindungi data dengan backup rutin</p></div></div>
+<div class="card" style="margin-bottom:16px"><div class="card-body">
+<h3 class="card-title">Download Backup</h3>
+<p class="text-muted" style="margin-bottom:16px;font-size:13px">Unduh file backup database (.sql) untuk disimpan secara aman.</p>
+<button class="btn btn-primary" onclick="downloadBackup()">?? Download Backup Database</button>
+</div></div>
+<div class="card"><div class="card-body">
+<h3 class="card-title">Restore Data</h3>
+<div class="alert alert-warning" style="margin-bottom:16px">?? <strong>Peringatan:</strong> Proses restore akan menimpa semua data yang ada saat ini. Pastikan Anda memiliki backup terbaru sebelum melanjutkan.</div>
+<div class="form-group"><label>Upload File Backup (.sql)</label><input type="file" class="form-control" id="backupFile" accept=".sql"></div>
+<button class="btn btn-danger" onclick="restoreBackup()">?? Restore Database</button>
+</div></div></main></div></div>
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script><script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+async function downloadBackup(){
+  utils.showSuccess('Fitur backup memerlukan konfigurasi server. Hubungi Administrator.');
+}
+async function restoreBackup(){
+  utils.showError('Fitur restore memerlukan konfigurasi server. Hubungi Administrator.');
+}
+</script>
+</body></html>
+

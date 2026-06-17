@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barang Keluar — Panti Asuhan Putri 'Aisyiyah</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+</head>
+<body>
+<div id="g-load"><div class="spinner"></div></div>
+<div class="app">
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main" id="mainWrap">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div><h1 class="page-title"><i class="fa-solid fa-arrow-up"></i> Barang Keluar</h1><p class="page-desc">Catat penggunaan/pengeluaran barang (FIFO)</p></div>
+        <button class="btn btn-primary" onclick="openModal()" id="btnAdd">+ Catat Barang Keluar</button>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table><thead><tr><th>No</th><th>Tanggal</th><th>Barang</th><th>Jumlah Keluar</th><th>Dicatat Oleh</th><th>Catatan</th><th>Aksi</th></tr></thead>
+            <tbody id="tableBody"><tr><td colspan="7" class="text-center text-muted" style="padding:20px">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="modal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header"><h3 class="modal-title">Catat Barang Keluar</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Barang <span style="color:var(--red)">*</span></label>
+        <select class="form-control" id="fItem" required onchange="showStock()"><option value="">-- Pilih Barang --</option></select></div>
+      <div id="stockInfo" style="display:none;padding:8px 12px;background:var(--gray-50);border-radius:var(--radius-sm);margin-bottom:12px;font-size:12.5px">
+        Stok saat ini: <strong id="currentStock">-</strong>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah Keluar <span style="color:var(--red)">*</span></label>
+          <input type="number" class="form-control" id="fQty" min="1" placeholder="0"></div>
+        <div class="form-group"><label>Tanggal <span style="color:var(--red)">*</span></label>
+          <input type="date" class="form-control" id="fDate"></div>
+      </div>
+      <div class="form-group"><label>Catatan</label>
+        <textarea class="form-control" id="fNotes" rows="2" placeholder="Keterangan penggunaan..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveOut()" id="btnSave"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+const currentUser = auth.getUser();
+const roleValues = {admin:5, ketua:4, sekretaris:3, pengurus:2, member:1};
+const myRoleVal = roleValues[currentUser?.role] || 1;
+const canManage = canSee('pengurus');
+if (!canManage) document.getElementById('btnAdd').style.display = 'none';
+document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+
+let itemsData = [];
+let currentRows = [];
+let editingId = null;
+let tomSelectInstance = null;
+
+async function init() {
+  try {
+    const r = await api.get('/items?per_page=200');
+    itemsData = r.data?.data || r.data || [];
+    document.getElementById('fItem').innerHTML = '<option value="">-- Cari dan Pilih Barang --</option>' +
+      itemsData.map(i => `<option value="${i.id}" data-stok="${i.current_stock??0}" data-unit="${i.unit}">${i.name} (Stok: ${i.current_stock??0} ${i.unit})</option>`).join('');
+      
+    tomSelectInstance = new TomSelect("#fItem",{
+      create: false,
+      sortField: { field: "text", direction: "asc" }
+    });
+    tomSelectInstance.on('change', showStock);
+  } catch(e) {}
+  load();
+}
+
+function showStock() {
+  const sel = document.getElementById('fItem');
+  const opt = sel.options[sel.selectedIndex];
+  const info = document.getElementById('stockInfo');
+  if (sel.value) {
+    document.getElementById('currentStock').textContent = `${opt.dataset.stok} ${opt.dataset.unit}`;
+    info.style.display = 'block';
+  } else { info.style.display = 'none'; }
+}
+
+async function load() {
+  const tb = document.getElementById('tableBody');
+  try {
+    const res = await api.get('/inventory/out?per_page=50');
+    const rows = res.data?.data || res.data || [];
+    currentRows = rows;
+    if (!rows.length) { tb.innerHTML = utils.emptyRow(7); return; }
+    tb.innerHTML = rows.map((r, i) => {
+      const targetVal = roleValues[r.user?.role] || 1;
+      const canDelete = (myRoleVal > targetVal) || (currentUser?.id === r.user?.id);
+      return `<tr>
+        <td>${i+1}</td>
+        <td>${utils.formatDate(r.transaction_date)}</td>
+        <td><strong>${r.item?.name||'-'}</strong></td>
+        <td style="font-weight:600;color:var(--red)">${r.quantity} ${r.item?.unit||''}</td>
+        <td style="font-size:12px">${r.user?.name||'-'}</td>
+        <td style="font-size:12px;max-width:160px">${r.notes||'-'}</td>
+        <td>${canDelete ? `<div style="display:flex;gap:4px"><button class="btn-icon edit" onclick="editTrx(${r.id})" title="Edit"><i class="fa-solid fa-pen"></i></button><button class="btn-icon del" onclick="delTrx(${r.id})" title="Hapus"><i class="fa-solid fa-trash"></i></button></div>` : '-'}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tb.innerHTML = utils.emptyRow(7, 'Gagal memuat data.'); }
+}
+
+async function delTrx(id) {
+  if (!confirm('Apakah Anda yakin ingin menghapus transaksi ini? Stok barang akan dikembalikan.')) return;
+  try {
+    await api.delete(`/inventory/transactions/${id}`);
+    utils.showSuccess('Transaksi berhasil dihapus.');
+    load();
+  } catch(e) {
+    utils.showError(e.message || 'Gagal menghapus.');
+  }
+}
+
+function openModal() {
+  editingId = null;
+  document.querySelector('.modal-title').textContent = 'Catat Barang Keluar';
+  document.getElementById('fItem').disabled = false;
+  document.getElementById('fDate').disabled = false;
+  document.getElementById('fItem').value = '';
+  if(tomSelectInstance) { tomSelectInstance.enable(); tomSelectInstance.setValue(''); }
+  document.getElementById('fQty').value = '';
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fNotes').value = '';
+  document.getElementById('stockInfo').style.display = 'none';
+  document.getElementById('modal').classList.add('show');
+}
+
+function editTrx(id) {
+  editingId = id;
+  const trx = currentRows.find(r => r.id === id);
+  if(!trx) return;
+  document.querySelector('.modal-title').textContent = 'Edit Transaksi Keluar';
+  document.getElementById('fItem').value = trx.item_id || '';
+  if(tomSelectInstance) { tomSelectInstance.setValue(trx.item_id || ''); tomSelectInstance.disable(); }
+  document.getElementById('fItem').disabled = true;
+  document.getElementById('fDate').value = (trx.transaction_date || '').split(' ')[0];
+  document.getElementById('fDate').disabled = true;
+  document.getElementById('fQty').value = trx.quantity;
+  document.getElementById('fNotes').value = trx.notes || '';
+  
+  // Show stock info just in case
+  const opt = Array.from(document.getElementById('fItem').options).find(o => o.value == trx.item_id);
+  if(opt) {
+    document.getElementById('currentStock').textContent = `${opt.dataset.stok} ${opt.dataset.unit}`;
+    document.getElementById('stockInfo').style.display = 'block';
+  }
+  
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+async function saveOut() {
+  const qty = parseInt(document.getElementById('fQty').value)||0;
+  const sel = document.getElementById('fItem');
+  const stok = parseInt(sel.options[sel.selectedIndex]?.dataset?.stok||0);
+
+  if (!qty || qty <= 0) { utils.showError('Jumlah harus lebih dari 0.'); return; }
+
+  const body = { quantity: qty, notes: document.getElementById('fNotes').value.trim()||null };
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  
+  try {
+    if (editingId) {
+      await api.put(`/inventory/transactions/${editingId}`, body);
+      utils.showSuccess('Transaksi berhasil diupdate!');
+    } else {
+      const itemId = document.getElementById('fItem').value;
+      if (!itemId) { utils.showError('Pilih barang terlebih dahulu.'); btn.disabled=false; return; }
+      if (qty > stok) { utils.showError(`Stok tidak cukup. Stok tersedia: ${stok}`); btn.disabled=false; return; }
+      
+      body.item_id = itemId;
+      body.transaction_date = document.getElementById('fDate').value;
+      
+      await api.post('/inventory/out', body);
+      utils.showSuccess('Barang keluar dicatat!');
+    }
+    closeModal(); init(); // init reloads items and rows
+  } catch(e) { utils.showError(e.message || 'Gagal menyimpan.'); }
+  
+  btn.disabled = false; btn.textContent = '<i class="fa-solid fa-floppy-disk"></i> Simpan';
+}
+
+init();
+</script>
+</body></html>

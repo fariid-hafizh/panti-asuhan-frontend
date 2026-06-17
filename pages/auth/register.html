@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Daftar — Panti Asuhan Putri 'Aisyiyah</title>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    .pwd-wrapper { position: relative; }
+    .pwd-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 16px; }
+    .pwd-toggle:hover { color: var(--primary); }
+  </style>
+</head>
+<body>
+<div class="auth-wrap" style="background: linear-gradient(135deg, var(--bg) 0%, var(--gray-100) 100%);">
+  <div class="auth-card" style="box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); padding: 40px; width: 100%; max-width: 440px; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);">
+    <a href="/" style="display:inline-flex; align-items:center; gap:6px; color:var(--text-muted); text-decoration:none; font-size:12px; margin-bottom:16px; font-weight:500; transition:color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Beranda
+    </a>
+    <div class="auth-logo" style="text-align: center;">
+      <img src="/assets/images/logo.png" alt="Logo Panti Asuhan" style="height: 100px; width: auto; margin-bottom: 16px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
+      <h2 style="font-size: 1.4rem; color: var(--text); margin-bottom: 4px;">Panti Asuhan Putri 'Aisyiyah Wilayah Riau</h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 24px;">Daftar Akun Baru</p>
+    </div>
+    <form id="regForm" novalidate>
+      <div class="form-group">
+        <label>Nama Lengkap <span style="color:var(--red)">*</span></label>
+        <input type="text" class="form-control" id="name" required placeholder="Nama lengkap Anda">
+      </div>
+      <div class="form-group">
+        <label>Email <span style="color:var(--red)">*</span></label>
+        <input type="email" class="form-control" id="email" required placeholder="email@example.com">
+      </div>
+      <div class="form-group">
+        <label>No. Telepon / HP</label>
+        <input type="text" class="form-control" id="phone" placeholder="Contoh: 08123456789">
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="width: 50%;">
+          <label>Password <span style="color:var(--red)">*</span></label>
+          <div class="pwd-wrapper">
+            <input type="password" class="form-control" id="password" required minlength="6" placeholder="Min. 6 kar">
+            <button type="button" class="pwd-toggle" id="togglePwd1" title="Show/Hide"><i class="fa-solid fa-eye"></i></button>
+          </div>
+        </div>
+        <div class="form-group" style="width: 50%;">
+          <label>Ulangi Password <span style="color:var(--red)">*</span></label>
+          <div class="pwd-wrapper">
+            <input type="password" class="form-control" id="password_confirmation" required minlength="6" placeholder="Ulangi">
+            <button type="button" class="pwd-toggle" id="togglePwd2" title="Show/Hide"><i class="fa-solid fa-eye"></i></button>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:15px;margin-top:10px;" id="btnReg"><i class="fa-solid fa-user-plus"></i> Buat Akun</button>
+      <p style="text-align:center;margin-top:20px;font-size:13px;color:#64748b">
+        Sudah punya akun? <a href="/pages/auth/login.html" style="color:var(--primary);font-weight:600">Masuk di sini</a>
+      </p>
+    </form>
+    <div id="regMsg" style="margin-top:16px"></div>
+  </div>
+</div>
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script><script src="/assets/js/auth.js"></script>
+<script>
+auth.redirectIfAuth();
+
+function togglePassword(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+  } else {
+    input.type = 'password';
+    btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+  }
+}
+
+document.getElementById('togglePwd1').addEventListener('click', function() { togglePassword('password', this); });
+document.getElementById('togglePwd2').addEventListener('click', function() { togglePassword('password_confirmation', this); });
+
+document.getElementById('regForm').addEventListener('submit', async(e)=>{
+  e.preventDefault();
+  const form = e.target;
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  
+  const pwd = document.getElementById('password').value;
+  const pwdConf = document.getElementById('password_confirmation').value;
+  
+  if(pwd !== pwdConf) {
+    Swal.fire({ title: 'Validasi Gagal', text: 'Password dan Ulangi Password tidak sama!', icon: 'warning', confirmButtonColor: '#0f766e' });
+    return;
+  }
+  
+  const btn = document.getElementById('btnReg'); btn.disabled=true; btn.textContent='Memproses...';
+  const msg = document.getElementById('regMsg'); msg.innerHTML='';
+  
+  try {
+    await api.post('/auth/register',{
+      name: document.getElementById('name').value, 
+      email: document.getElementById('email').value,
+      phone: document.getElementById('phone').value, 
+      password: pwd,
+      password_confirmation: pwdConf
+    });
+    
+    Swal.fire({
+      title: 'Pendaftaran Berhasil!',
+      text: 'Akun Anda telah dibuat. Silakan login.',
+      icon: 'success',
+      confirmButtonColor: '#0f766e'
+    }).then(() => {
+      window.location.href = '/pages/auth/login.html';
+    });
+    
+  } catch(err) {
+    let errMsg = err.message || 'Pendaftaran gagal.';
+    if(err.errors) errMsg = Object.values(err.errors).flat().join('<br>');
+    msg.innerHTML = `<div style="padding:10px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; border-radius:6px; font-size:13px; text-align:center;"><i class="fa-solid fa-triangle-exclamation"></i> ${errMsg}</div>`;
+    btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-user-plus"></i> Buat Akun';
+  }
+});
+</script>
+</body>
+</html>

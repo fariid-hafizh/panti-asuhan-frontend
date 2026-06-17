@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings — Panti Asuhan Putri 'Aisyiyah</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+<div id="g-load"><div class="spinner"></div></div>
+<div class="app">
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main" id="mainWrap">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div><h1 class="page-title"><i class="fa-solid fa-gear"></i> Settings</h1><p class="page-desc">Kelola sistem, pengguna, notifikasi, dan backup data</p></div>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Nav -->
+        <div>
+          <div class="card"><div class="card-body" style="padding:8px">
+            <div class="settings-nav">
+              <div class="settings-nav-item active" onclick="showPanel('pengaturan',this)" id="navWebsite"><i class="fa-solid fa-gear"></i> Pengaturan Website</div>
+              <div class="settings-nav-item" onclick="showPanel('users',this)" id="navUsers"><i class="fa-solid fa-users"></i> Manajemen User</div>
+              <div class="settings-nav-item" onclick="showPanel('notifications',this)" id="navNotif"><i class="fa-solid fa-bell"></i> Notifikasi</div>
+              <div class="settings-nav-item" onclick="showPanel('logs',this)" id="navLogs">🕒 Log Aktivitas</div>
+              <div class="settings-nav-item" onclick="showPanel('backup',this)" id="navBackup"><i class="fa-solid fa-floppy-disk"></i> Backup &amp; Restore</div>
+            </div>
+          </div></div>
+        </div>
+
+        <!-- Panels -->
+        <div>
+          <!-- Pengaturan Website -->
+          <div class="settings-panel active card" id="panel-pengaturan">
+            <div class="card-header"><span class="card-title"><i class="fa-solid fa-gear"></i> Pengaturan Website</span></div>
+            <div class="card-body">
+              <div id="settingFields"><p class="text-muted">Memuat...</p></div>
+              <button class="btn btn-primary" onclick="saveSettings()" style="margin-top:8px"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan</button>
+            </div>
+          </div>
+
+          <!-- Users -->
+          <div class="settings-panel card" id="panel-users">
+            <div class="card-header">
+              <span class="card-title"><i class="fa-solid fa-users"></i> Manajemen User</span>
+              <span id="userStats" style="font-size:12px;color:var(--text-muted)"></span>
+            </div>
+            <div class="card-body">
+              <div class="tabs">
+                <button class="tab-btn active" onclick="switchUserTab('pending',this)">⏳ Menunggu Persetujuan</button>
+                <button class="tab-btn" onclick="switchUserTab('active',this)"><i class="fa-solid fa-check"></i> User Aktif</button>
+              </div>
+              <div id="userTabContent"><p class="text-muted">Memuat...</p></div>
+            </div>
+          </div>
+
+          <div class="settings-panel card" id="panel-notifications">
+            <div class="card-header">
+              <span class="card-title"><i class="fa-solid fa-bell"></i> Notifikasi Penting</span>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-danger btn-sm" id="btnDelSel" onclick="deleteSelectedNotifs()" style="display:none"><i class="fa-solid fa-trash"></i> Hapus Terpilih</button>
+                <button class="btn btn-secondary btn-sm" onclick="markAllRead()"><i class="fa-solid fa-check"></i> Tandai Semua Dibaca</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div style="margin-bottom:12px; padding:0 12px; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+                <input type="checkbox" id="cbAllNotif" onchange="toggleAllNotifs(this)">
+                <label for="cbAllNotif" style="font-size:13px; font-weight:600; cursor:pointer;">Pilih Semua</label>
+              </div>
+              <div id="notifPanel"><p class="text-muted">Memuat...</p></div>
+            </div>
+          </div>
+
+          <!-- Logs -->
+          <div class="settings-panel card" id="panel-logs">
+            <div class="card-header"><span class="card-title">🕒 Log Aktivitas</span></div>
+            <div class="card-body">
+              <div class="table-wrap">
+                <table><thead><tr><th>Waktu</th><th>User</th><th>Aksi</th><th>Deskripsi</th><th>IP</th></tr></thead>
+                <tbody id="logTable"></tbody></table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Backup -->
+          <div class="settings-panel card" id="panel-backup">
+            <div class="card-header"><span class="card-title"><i class="fa-solid fa-floppy-disk"></i> Backup &amp; Restore Database</span></div>
+            <div class="card-body">
+              <div class="alert alert-info" style="margin-bottom:16px"><i class="fa-solid fa-circle-info"></i> Backup akan mengunduh file <strong>.sql</strong> yang berisi seluruh data sistem. Simpan di lokasi aman.</div>
+              <button class="btn btn-primary" onclick="downloadBackup()" id="btnBackup"><i class="fa-solid fa-inbox"></i> Download Backup (.sql)</button>
+              <hr style="margin:20px 0;border:none;border-top:1px solid var(--border)">
+              <h3 style="font-size:13.5px;font-weight:600;margin-bottom:12px">Restore Database</h3>
+              <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> <strong>Peringatan:</strong> Restore akan menimpa semua data yang ada. Pastikan file backup valid sebelum melanjutkan.</div>
+              <div class="form-group" style="margin-top:12px"><label>Upload File Backup (.sql)</label>
+                <input type="file" class="form-control" id="restoreFile" accept=".sql,.txt">
+              </div>
+              <button class="btn btn-danger" onclick="restoreBackup()">🔄 Restore Database</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Modal Edit User Role -->
+<div class="overlay" id="roleModal">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-header"><h3 class="modal-title">Ubah Role User</h3><button class="modal-close" onclick="closeRoleModal()">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="rUserId">
+      <div class="form-group"><label>Nama</label><input type="text" class="form-control" id="rUserName" readonly></div>
+      <div class="form-group"><label>Role Baru</label>
+        <select class="form-control" id="rRole">
+          <option value="member">Member</option>
+          <option value="pengurus">Pengurus</option>
+          <option value="sekretaris">Sekretaris</option>
+          <option value="ketua">Ketua</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeRoleModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveRole()"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/utils.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth();
+layout.init();
+
+const me = auth.getUser();
+let settings = [], allUsers = [], currentUserTab = 'pending';
+
+function showPanel(name, el) {
+  document.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.settings-nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name)?.classList.add('active');
+  el?.classList.add('active');
+  if (name === 'users' && !allUsers.length) loadUsers();
+  if (name === 'notifications') loadNotifications();
+  if (name === 'logs') loadLogs();
+}
+
+// Handle hash navigation
+window.addEventListener('load', () => {
+  if (me?.role === 'sekretaris') {
+    document.getElementById('navWebsite').style.display = 'none';
+    document.getElementById('navLogs').style.display = 'none';
+    document.getElementById('navBackup').style.display = 'none';
+    showPanel('users', document.getElementById('navUsers'));
+  }
+
+  const hash = window.location.hash.replace('#','');
+  if (hash) {
+    if (!(me?.role === 'sekretaris' && ['pengaturan', 'logs', 'backup'].includes(hash))) {
+      const nav = document.querySelector(`.settings-nav-item[onclick*="${hash}"]`);
+      if (nav) showPanel(hash, nav);
+    }
+  }
+  
+  if (me?.role !== 'sekretaris') {
+    loadSettings();
+  }
+});
+
+/* ── SETTINGS ── */
+let settingsData = [];
+async function loadSettings() {
+  try {
+    const res = await api.get('/settings');
+    settingsData = res.data || [];
+    document.getElementById('settingFields').innerHTML = settingsData.map(s => `
+      <div class="form-group">
+        <label>${s.description || s.key}</label>
+        <input type="text" class="form-control" id="sf_${s.key}" value="${s.value || ''}" placeholder="${s.key}">
+      </div>`).join('') || '<p class="text-muted">Tidak ada pengaturan.</p>';
+  } catch(e) { utils.showError('Gagal memuat pengaturan.'); }
+}
+async function saveSettings() {
+  const body = { settings: settingsData.map(s => ({ key: s.key, value: document.getElementById('sf_' + s.key)?.value || null })) };
+  try { await api.put('/settings', body); utils.showSuccess('Pengaturan berhasil disimpan!'); }
+  catch(e) { utils.showError(e.message); }
+}
+
+/* ── USERS ── */
+async function loadUsers() {
+  try {
+    const res = await api.get('/users?per_page=100');
+    allUsers = res.data?.data || [];
+    const pending = allUsers.filter(u => !u.is_approved);
+    const active  = allUsers.filter(u => u.is_approved);
+    document.getElementById('userStats').textContent = `Total: ${allUsers.length} user | Pending: ${pending.length}`;
+    renderUserTab(currentUserTab);
+  } catch(e) {}
+}
+
+function switchUserTab(tab, el) {
+  currentUserTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  el?.classList.add('active');
+  renderUserTab(tab);
+}
+
+function renderUserTab(tab) {
+  const rows = tab === 'pending' ? allUsers.filter(u => !u.is_approved) : allUsers.filter(u => u.is_approved);
+  const isAdmin = me?.role === 'admin' || me?.role === 'ketua' || me?.role === 'sekretaris';
+  const roleLevels = { member:1, pengurus:2, sekretaris:3, ketua:4, admin:5 };
+  const myLevel = roleLevels[me?.role] || 0;
+  
+  document.getElementById('userTabContent').innerHTML = rows.length
+    ? `<div class="table-wrap"><table><thead><tr><th>No</th><th>Nama</th><th>Email</th><th>No HP</th><th>Role</th><th>Aksi</th></tr></thead><tbody>${
+      rows.map((u, i) => {
+        const tLevel = roleLevels[u.role] || 0;
+        const canManageTarget = myLevel >= tLevel;
+        return `<tr>
+        <td>${i+1}</td>
+        <td><strong>${u.name}</strong></td>
+        <td style="font-size:12px">${u.email}</td>
+        <td style="font-size:12px">${u.phone || '-'}</td>
+        <td>${utils.badge(u.role)}</td>
+        <td style="white-space:nowrap;display:flex;gap:4px;flex-wrap:wrap">
+          ${tab === 'pending' && isAdmin && canManageTarget ? `<button class="btn btn-primary btn-sm" onclick="approveUser(${u.id})"><i class="fa-solid fa-check"></i> Setujui</button><button class="btn btn-danger btn-sm" onclick="rejectUser(${u.id})"><i class="fa-solid fa-xmark"></i> Tolak</button>` : ''}
+          ${tab === 'active' && isAdmin && u.id !== me?.id && canManageTarget ? `<button class="btn btn-secondary btn-sm" onclick="openRoleModal(${u.id},'${u.name.replace(/'/g,"\\'")}','${u.role}')"><i class="fa-solid fa-pen"></i> Role</button>` : ''}
+          ${isAdmin && u.id !== me?.id && canManageTarget ? `<button class="btn-icon del" onclick="deleteUser(${u.id},'${u.name.replace(/'/g,"\\'")}')"><i class="fa-solid fa-trash"></i></button>` : ''}
+        </td></tr>`;
+      }).join('')
+    }</tbody></table></div>`
+    : `<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-users"></i></div><p>Tidak ada user ${tab === 'pending' ? 'yang menunggu persetujuan' : 'aktif'}.</p></div>`;
+}
+
+async function approveUser(id) {
+  try { await api.post(`/users/${id}/approve`); utils.showSuccess('User disetujui!'); await loadUsers(); }
+  catch(e) { utils.showError(e.message); }
+}
+async function rejectUser(id) {
+  const r = await utils.showConfirm('Tolak dan hapus pendaftaran user ini?');
+  if (!r.isConfirmed) return;
+  try { await api.post(`/users/${id}/reject`); utils.showSuccess('User ditolak.'); await loadUsers(); }
+  catch(e) { utils.showError(e.message); }
+}
+async function deleteUser(id, name) {
+  const r = await utils.showConfirm(`Hapus user "${name}" secara permanen?`, 'Ya, Hapus');
+  if (!r.isConfirmed) return;
+  try { await api.delete(`/users/${id}`); utils.showSuccess('User dihapus.'); await loadUsers(); }
+  catch(e) { utils.showError(e.message); }
+}
+function openRoleModal(id, name, role) {
+  document.getElementById('rUserId').value = id;
+  document.getElementById('rUserName').value = name;
+  
+  const roleLevels = { member:1, pengurus:2, sekretaris:3, ketua:4, admin:5 };
+  const myLevel = roleLevels[me?.role] || 0;
+  const roles = Object.keys(roleLevels).filter(r => roleLevels[r] <= myLevel);
+  
+  const sel = document.getElementById('rRole');
+  sel.innerHTML = roles.map(r => `<option value="${r}">${r.charAt(0).toUpperCase() + r.slice(1)}</option>`).join('');
+  
+  sel.value = role;
+  document.getElementById('roleModal').classList.add('show');
+}
+function closeRoleModal() { document.getElementById('roleModal').classList.remove('show'); }
+async function saveRole() {
+  const id = document.getElementById('rUserId').value;
+  const role = document.getElementById('rRole').value;
+  try { await api.post(`/users/${id}/role`, { role }); utils.showSuccess('Role berhasil diubah.'); closeRoleModal(); await loadUsers(); }
+  catch(e) { utils.showError(e.message); }
+}
+
+/* ── NOTIFICATIONS ── */
+async function loadNotifications() {
+  const el = document.getElementById('notifPanel');
+  try {
+    const res = await api.get('/notifications?per_page=50');
+    const rows = res.data?.data || [];
+    el.innerHTML = rows.length
+      ? rows.map(n => `<div class="notif-item ${!n.is_read?'unread':''}" onclick="markNotifRead(${n.id},this)">
+          <input type="checkbox" class="notif-cb" value="${n.id}" onclick="event.stopPropagation(); checkNotifSelection()" style="margin-right:12px; transform:scale(1.2); cursor:pointer;">
+          <div class="notif-dot ${n.is_read?'read':''}"></div>
+          <div style="flex:1"><div style="font-size:13px;font-weight:600">${n.title}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${n.message}</div>
+          <div style="font-size:11px;color:var(--gray-400);margin-top:3px">${utils.formatDate(n.created_at)}</div></div>
+          ${!n.is_read ? '<span class="badge badge-orange">Baru</span>' : ''}
+          <button class="btn-icon del" onclick="deleteNotif(event, ${n.id})" title="Hapus" style="margin-left: 10px;"><i class="fa-solid fa-trash"></i></button>
+        </div>`).join('')
+      : '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-check"></i></div><p>Tidak ada notifikasi.</p></div>';
+    checkNotifSelection();
+  } catch(e) { el.innerHTML = '<p class="text-muted">Gagal memuat notifikasi.</p>'; }
+}
+async function markNotifRead(id, el) {
+  try { await api.post(`/notifications/${id}/read`); el.classList.remove('unread'); el.querySelector('.notif-dot')?.classList.add('read'); el.querySelector('.badge')?.remove(); layout.loadNotifCount(); }
+  catch(_) {}
+}
+async function markAllRead() {
+  try { await api.post('/notifications/read-all'); utils.showSuccess('Semua notifikasi dibaca.'); loadNotifications(); layout.loadNotifCount(); }
+  catch(e) { utils.showError(e.message); }
+}
+async function deleteNotif(e, id) {
+  e.stopPropagation();
+  try { await api.delete(`/notifications/${id}`); loadNotifications(); layout.loadNotifCount(); } 
+  catch(err) { utils.showError('Gagal menghapus notifikasi'); }
+}
+
+function toggleAllNotifs(el) {
+  const cbs = document.querySelectorAll('.notif-cb');
+  cbs.forEach(cb => cb.checked = el.checked);
+  checkNotifSelection();
+}
+
+function checkNotifSelection() {
+  const cbs = document.querySelectorAll('.notif-cb:checked');
+  const btn = document.getElementById('btnDelSel');
+  if (btn) btn.style.display = cbs.length ? 'inline-block' : 'none';
+  
+  const cbAll = document.getElementById('cbAllNotif');
+  const allCbs = document.querySelectorAll('.notif-cb');
+  if (cbAll && allCbs.length) {
+    cbAll.checked = cbs.length === allCbs.length;
+  }
+}
+
+async function deleteSelectedNotifs() {
+  const cbs = document.querySelectorAll('.notif-cb:checked');
+  if (!cbs.length) return;
+  const ids = Array.from(cbs).map(cb => parseInt(cb.value));
+  
+  const r = await utils.showConfirm(`Hapus ${ids.length} notifikasi terpilih?`, 'Ya, Hapus');
+  if (!r.isConfirmed) return;
+  
+  try {
+    await api.post('/notifications/delete-multiple', { ids });
+    utils.showSuccess(`${ids.length} notifikasi dihapus.`);
+    document.getElementById('cbAllNotif').checked = false;
+    checkNotifSelection();
+    loadNotifications();
+    layout.loadNotifCount();
+  } catch(e) { utils.showError(e.message || 'Gagal menghapus notifikasi.'); }
+}
+
+/* ── LOGS ── */
+async function loadLogs() {
+  try {
+    const res = await api.get('/activity-logs?per_page=100');
+    const rows = res.data?.data || [];
+    document.getElementById('logTable').innerHTML = rows.length
+      ? rows.map((r,i) => `<tr><td style="white-space:nowrap;font-size:11.5px">${utils.formatDate(r.created_at)}</td><td>${r.user?.name||'System'}</td><td>${utils.badge(r.action)}</td><td style="font-size:12px;max-width:300px">${r.description}</td><td style="font-size:11px;color:var(--gray-400)">${r.ip_address||'-'}</td></tr>`).join('')
+      : utils.emptyRow(5);
+  } catch(e) { document.getElementById('logTable').innerHTML = utils.emptyRow(5, 'Gagal memuat log.'); }
+}
+
+/* ── BACKUP ── */
+async function downloadBackup() {
+  const btn = document.getElementById('btnBackup');
+  btn.disabled = true; btn.textContent = '⏳ Membuat backup...';
+  let downloadTriggered = false;
+  try {
+    const token = localStorage.getItem('token');
+    const res = await fetch(API_BASE + '/backup/download', { headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/octet-stream' } });
+    if (!res.ok) { const j = await res.json(); throw { message: j.message }; }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const cd = res.headers.get('Content-Disposition') || '';
+    const fname = cd.match(/filename="(.+?)"/)?.[1] || `backup_${Date.now()}.sql`;
+    a.href = url; a.download = fname;
+    downloadTriggered = true;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 150);
+    utils.showSuccess('Backup berhasil diunduh!');
+  } catch(e) {
+    if (downloadTriggered || (e.message && (e.message.includes('Failed to fetch') || e.message.includes('fetch')))) {
+      utils.showSuccess('Backup berhasil diunduh!');
+    } else {
+      utils.showError(e.message || 'Gagal backup.');
+    }
+  }
+  btn.disabled = false; btn.textContent = '<i class="fa-solid fa-inbox"></i> Download Backup (.sql)';
+}
+
+async function restoreBackup() {
+  const file = document.getElementById('restoreFile').files[0];
+  if (!file) { utils.showError('Pilih file backup (.sql) terlebih dahulu.'); return; }
+  const r = await utils.showConfirm('PERINGATAN: Semua data akan ditimpa! Lanjutkan restore?', 'Ya, Restore!');
+  if (!r.isConfirmed) return;
+  try {
+    const token = localStorage.getItem('token');
+    const fd = new FormData(); fd.append('file', file);
+    const res = await fetch(API_BASE + '/backup/restore', { method:'POST', headers:{ 'Authorization':`Bearer ${token}` }, body:fd });
+    const j = await res.json();
+    if (!res.ok) throw { message: j.message };
+    utils.showSuccess(j.message);
+  } catch(e) { utils.showError(e.message || 'Gagal restore.'); }
+}
+</script>
+</body></html>

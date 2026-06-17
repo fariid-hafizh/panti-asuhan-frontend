@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Donasi — Panti Asuhan Putri 'Aisyiyah</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+<div id="g-load"><div class="spinner"></div></div>
+<div class="app">
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main" id="mainWrap">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div><h1 class="page-title"><i class="fa-solid fa-handshake"></i> Data Donasi</h1><p class="page-desc">Kelola penerimaan donasi barang dan uang</p></div>
+        <button class="btn btn-primary" onclick="openModal()" id="btnAdd">+ Catat Donasi</button>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table><thead><tr><th>No</th><th>Tanggal</th><th>Donatur</th><th>No HP</th><th>Jenis</th><th>Nilai/Barang</th><th>Catatan</th><th>Dicatat Oleh</th><th>Aksi</th></tr></thead>
+            <tbody id="tableBody"><tr><td colspan="9" class="text-center text-muted" style="padding:20px">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h3 class="modal-title">Catat Donasi Baru</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Nama Donatur <span style="color:var(--red)">*</span></label>
+          <input type="text" class="form-control" id="fDonator" required placeholder="Nama donatur"></div>
+        <div class="form-group"><label>No HP</label>
+          <input type="text" class="form-control" id="fPhone" placeholder="08xx..."></div>
+      </div>
+      <div class="form-group"><label>Alamat</label>
+        <input type="text" class="form-control" id="fAddr" placeholder="Alamat donatur"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Jenis Donasi <span style="color:var(--red)">*</span></label>
+          <select class="form-control" id="fType" onchange="toggleDonasiType()">
+            <option value="barang"><i class="fa-solid fa-box"></i> Barang</option>
+            <option value="uang"><i class="fa-solid fa-sack-dollar"></i> Uang</option>
+          </select></div>
+        <div class="form-group"><label>Tanggal <span style="color:var(--red)">*</span></label>
+          <input type="date" class="form-control" id="fDate"></div>
+      </div>
+      <div id="uangSection" style="display:none">
+        <div class="form-group"><label>Jumlah Uang (Rp) <span style="color:var(--red)">*</span></label>
+          <input type="number" class="form-control" id="fAmount" min="0" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label>Catatan</label>
+        <textarea class="form-control" id="fNotes" rows="2" placeholder="Keterangan tambahan..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveDonation()" id="btnSave"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+const canManage = canSee('sekretaris');
+if (!canManage) document.getElementById('btnAdd').style.display = 'none';
+document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+
+function toggleDonasiType() {
+  const t = document.getElementById('fType').value;
+  document.getElementById('uangSection').style.display = t === 'uang' ? 'block' : 'none';
+}
+
+async function load() {
+  const tb = document.getElementById('tableBody');
+  try {
+    const res = await api.get('/donations?per_page=50');
+    const rows = res.data?.data || res.data || [];
+    if (!rows.length) { tb.innerHTML = utils.emptyRow(9); return; }
+    tb.innerHTML = rows.map((r, i) => `<tr>
+      <td>${i+1}</td>
+      <td>${utils.formatDate(r.donation_date)}</td>
+      <td><strong>${r.donator_name}</strong></td>
+      <td style="font-size:12px">${r.donator_phone||'-'}</td>
+      <td>${utils.badge(r.donation_type)}</td>
+      <td>${r.monetary_amount ? utils.formatRupiah(r.monetary_amount) : '<span style="font-size:12px;color:var(--text-muted)">Barang (lihat detail)</span>'}</td>
+      <td style="font-size:12px;max-width:150px">${r.notes||'-'}</td>
+      <td style="font-size:12px">${r.user?.name||'-'}</td>
+      <td>${canManage ? `<button class="btn-icon del" onclick="deleteDonation(${r.id},'${r.donator_name.replace(/'/g,"\\'")}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : ''}</td>
+    </tr>`).join('');
+  } catch(e) { tb.innerHTML = utils.emptyRow(9, 'Gagal memuat data.'); }
+}
+
+function openModal() {
+  document.getElementById('fDonator').value = '';
+  document.getElementById('fPhone').value = '';
+  document.getElementById('fAddr').value = '';
+  document.getElementById('fType').value = 'barang';
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fAmount').value = '';
+  document.getElementById('fNotes').value = '';
+  toggleDonasiType();
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+async function saveDonation() {
+  const type = document.getElementById('fType').value;
+  const body = {
+    donator_name: document.getElementById('fDonator').value.trim(),
+    donator_phone: document.getElementById('fPhone').value.trim() || null,
+    donator_address: document.getElementById('fAddr').value.trim() || null,
+    donation_type: type,
+    monetary_amount: type === 'uang' ? (parseFloat(document.getElementById('fAmount').value)||null) : null,
+    donation_date: document.getElementById('fDate').value,
+    notes: document.getElementById('fNotes').value.trim() || null,
+  };
+  if (!body.donator_name) { utils.showError('Nama donatur wajib diisi.'); return; }
+  if (type === 'uang' && !body.monetary_amount) { utils.showError('Jumlah uang wajib diisi untuk donasi uang.'); return; }
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try { await api.post('/donations', body); utils.showSuccess('Donasi berhasil dicatat!'); closeModal(); load(); }
+  catch(e) { utils.showError(e.message || 'Gagal menyimpan.'); }
+  btn.disabled = false; btn.textContent = '<i class="fa-solid fa-floppy-disk"></i> Simpan';
+}
+
+async function deleteDonation(id, name) {
+  const r = await utils.showConfirm(`Hapus donasi dari "${name}"?`, 'Ya, Hapus');
+  if (!r.isConfirmed) return;
+  try { await api.delete(`/donations/${id}`); utils.showSuccess('Donasi dihapus.'); load(); }
+  catch(e) { utils.showError(e.message); }
+}
+
+load();
+</script>
+</body></html>

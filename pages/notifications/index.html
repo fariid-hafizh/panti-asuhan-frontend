@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Notifikasi</title><link rel="stylesheet" href="/assets/css/style.css"><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script></head>
+<body>
+<div class="app"><aside id="sidebar" class="sidebar"></aside><div class="main" id="mainWrap">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+<div class="page-header"><div><h2 class="page-title"><i class="fa-solid fa-bell"></i> Notifikasi Penting</h2><p class="page-desc">Alert stok menipis dan kadaluarsa</p></div>
+<div style="display:flex;gap:8px">
+  <button class="btn btn-danger" id="btnDelSel" onclick="deleteSelectedNotifs()" style="display:none"><i class="fa-solid fa-trash"></i> Hapus Terpilih</button>
+  <button class="btn btn-secondary" onclick="markAll()"><i class="fa-solid fa-check"></i> Tandai Semua Dibaca</button>
+</div>
+</div>
+<div style="margin-bottom:12px; padding:0 12px; display:flex; align-items:center; gap:8px;">
+  <input type="checkbox" id="cbAllNotif" onchange="toggleAllNotifs(this)">
+  <label for="cbAllNotif" style="font-size:13px; font-weight:600; cursor:pointer;">Pilih Semua</label>
+</div>
+<div id="notifContainer"><p class="text-muted">Memuat...</p></div>
+</main></div></div>
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script><script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+async function load(){
+  const res=await api.get('/notifications?per_page=50');
+  const c=document.getElementById('notifContainer');
+  if(!res.data.data||!res.data.data.length){c.innerHTML='<div class="card"><div class="card-body"><div class="empty-state"><i class="fa-solid fa-check"></i><p>Tidak ada notifikasi baru.</p></div></div></div>';return;}
+  const iconMap={stok_menipis:'<i class="fa-solid fa-triangle-exclamation"></i>',hampir_expired:'<i class="fa-solid fa-clock"></i>',expired:'🔴',gudang_penuh:'<i class="fa-solid fa-box"></i>'};
+  c.innerHTML=`<div class="card"><div class="card-body">${res.data.data.map(n=>`
+    <div class="notif-item ${!n.is_read?'unread':''}" onclick="markRead(${n.id},this)">
+      <input type="checkbox" class="notif-cb" value="${n.id}" onclick="event.stopPropagation(); checkNotifSelection()" style="margin-right:12px; transform:scale(1.2); cursor:pointer;">
+      <span style="font-size:20px">${iconMap[n.type]||'<i class="fa-solid fa-bell"></i>'}</span>
+      <div style="flex:1"><strong>${n.title}</strong><p style="font-size:12px;color:var(--text-muted);margin-top:2px">${n.message}</p><span style="font-size:11px;color:var(--text-muted)">${utils.formatDate(n.created_at)}</span></div>
+      ${!n.is_read?'<span class="badge badge-menipis">Baru</span>':''}
+      <button class="btn-icon del" onclick="deleteNotif(event, ${n.id})" title="Hapus" style="margin-left: 10px;"><i class="fa-solid fa-trash"></i></button>
+    </div>`).join('')}</div></div>`;
+  checkNotifSelection();
+}
+async function markRead(id,el){ try{ await api.post(`/notifications/${id}/read`); el.classList.remove('unread'); layout.loadNotifCount(); }catch(e){} }
+async function deleteNotif(e, id) { e.stopPropagation(); try { await api.delete(`/notifications/${id}`); load(); layout.loadNotifCount(); } catch(err) { utils.showError('Gagal menghapus notifikasi'); } }
+async function markAll(){ await api.post('/notifications/read-all'); utils.showSuccess('Semua notifikasi dibaca.'); load(); layout.loadNotifCount(); }
+
+function toggleAllNotifs(el) {
+  const cbs = document.querySelectorAll('.notif-cb');
+  cbs.forEach(cb => cb.checked = el.checked);
+  checkNotifSelection();
+}
+
+function checkNotifSelection() {
+  const cbs = document.querySelectorAll('.notif-cb:checked');
+  const btn = document.getElementById('btnDelSel');
+  if (btn) btn.style.display = cbs.length ? 'inline-block' : 'none';
+  
+  const cbAll = document.getElementById('cbAllNotif');
+  const allCbs = document.querySelectorAll('.notif-cb');
+  if (cbAll && allCbs.length) {
+    cbAll.checked = cbs.length === allCbs.length;
+  }
+}
+
+async function deleteSelectedNotifs() {
+  const cbs = document.querySelectorAll('.notif-cb:checked');
+  if (!cbs.length) return;
+  const ids = Array.from(cbs).map(cb => parseInt(cb.value));
+  
+  const r = await utils.showConfirm(`Hapus ${ids.length} notifikasi terpilih?`, 'Ya, Hapus');
+  if (!r.isConfirmed) return;
+  
+  try {
+    await api.post('/notifications/delete-multiple', { ids });
+    utils.showSuccess(`${ids.length} notifikasi dihapus.`);
+    document.getElementById('cbAllNotif').checked = false;
+    checkNotifSelection();
+    load();
+    layout.loadNotifCount();
+  } catch(e) { utils.showError(e.message || 'Gagal menghapus notifikasi.'); }
+}
+
+load();
+</script>
+</body></html>
+

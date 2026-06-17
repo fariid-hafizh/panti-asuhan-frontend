@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barang Masuk — Panti Asuhan Putri 'Aisyiyah</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+</head>
+<body>
+<div id="g-load"><div class="spinner"></div></div>
+<div class="app">
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main" id="mainWrap">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div><h1 class="page-title"><i class="fa-solid fa-arrow-down"></i> Barang Masuk</h1><p class="page-desc">Catat penerimaan barang ke gudang (FIFO)</p></div>
+        <button class="btn btn-primary" onclick="openModal()" id="btnAdd">+ Catat Barang Masuk</button>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table><thead><tr><th>No</th><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th>Sumber</th><th>Kadaluarsa</th><th>Dicatat Oleh</th><th>Catatan</th><th>Aksi</th></tr></thead>
+            <tbody id="tableBody"><tr><td colspan="9" class="text-center text-muted" style="padding:20px">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="modal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><h3 class="modal-title">Catat Barang Masuk</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Barang <span style="color:var(--red)">*</span></label>
+        <select class="form-control" id="fItem" required><option value="">-- Pilih Barang --</option></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah <span style="color:var(--red)">*</span></label>
+          <input type="number" class="form-control" id="fQty" min="1" placeholder="0"></div>
+        <div class="form-group"><label>Sumber</label>
+          <select class="form-control" id="fSource">
+            <option value="pembelian">🛒 Pembelian</option>
+            <option value="donasi"><i class="fa-solid fa-handshake"></i> Donasi</option>
+            <option value="bantuan">🎁 Bantuan</option>
+          </select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Tanggal Masuk <span style="color:var(--red)">*</span></label>
+          <input type="date" class="form-control" id="fDate"></div>
+        <div class="form-group"><label>Tanggal Kadaluarsa</label>
+          <input type="date" class="form-control" id="fExpiry"></div>
+      </div>
+      <div class="form-group"><label>Catatan</label>
+        <textarea class="form-control" id="fNotes" rows="2" placeholder="Keterangan tambahan..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveIn()" id="btnSave"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+const currentUser = auth.getUser();
+const roleValues = {admin:5, ketua:4, sekretaris:3, pengurus:2, member:1};
+const myRoleVal = roleValues[currentUser?.role] || 1;
+const canManage = canSee('pengurus');
+if (!canManage) document.getElementById('btnAdd').style.display = 'none';
+document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+
+let currentRows = [];
+let editingId = null;
+
+let tomSelectInstance = null;
+
+async function init() {
+  try {
+    const r = await api.get('/items?per_page=200');
+    const items = r.data?.data || r.data || [];
+    document.getElementById('fItem').innerHTML = '<option value="">-- Cari dan Pilih Barang --</option>' +
+      items.map(i => `<option value="${i.id}">${i.name} (Stok: ${i.current_stock??0} ${i.unit})</option>`).join('');
+    
+    tomSelectInstance = new TomSelect("#fItem",{
+      create: false,
+      sortField: { field: "text", direction: "asc" }
+    });
+  } catch(e) {}
+  load();
+}
+
+async function load() {
+  const tb = document.getElementById('tableBody');
+  try {
+    const res = await api.get('/inventory/in?per_page=50');
+    const rows = res.data?.data || res.data || [];
+    currentRows = rows;
+    if (!rows.length) { tb.innerHTML = utils.emptyRow(8); return; }
+    tb.innerHTML = rows.map((r, i) => {
+      const targetVal = roleValues[r.user?.role] || 1;
+      const canDelete = (myRoleVal > targetVal) || (currentUser?.id === r.user?.id);
+      return `<tr>
+        <td>${i+1}</td>
+        <td>${utils.formatDate(r.transaction_date || r.batch_date)}</td>
+        <td><strong>${r.item?.name||'-'}</strong></td>
+        <td style="font-weight:600;color:var(--primary)">${r.quantity_initial??r.quantity} ${r.item?.unit||''}</td>
+        <td>${utils.badge(r.source_type||r.source||'pembelian')}</td>
+        <td style="color:${r.batch?.expiry_date&&new Date(r.batch.expiry_date)<new Date()?'var(--red)':'var(--text)'}">${r.batch?.expiry_date?utils.formatDate(r.batch.expiry_date):'<span class="text-muted">Tidak ada</span>'}</td>
+        <td style="font-size:12px">${r.user?.name||r.createdBy?.name||'-'}</td>
+        <td style="font-size:12px;max-width:120px">${r.notes||'-'}</td>
+        <td>${canDelete ? `<div style="display:flex;gap:4px"><button class="btn-icon edit" onclick="editTrx(${r.id})" title="Edit"><i class="fa-solid fa-pen"></i></button><button class="btn-icon del" onclick="delTrx(${r.id})" title="Hapus"><i class="fa-solid fa-trash"></i></button></div>` : '-'}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tb.innerHTML = utils.emptyRow(9, 'Gagal memuat data.'); }
+}
+
+async function delTrx(id) {
+  if (!confirm('Apakah Anda yakin ingin menghapus transaksi ini? Ini akan mengurangi stok yang sudah ada.')) return;
+  try {
+    await api.delete(`/inventory/transactions/${id}`);
+    utils.showSuccess('Transaksi berhasil dihapus.');
+    load();
+  } catch(e) {
+    utils.showError(e.message || 'Gagal menghapus.');
+  }
+}
+
+function openModal() {
+  editingId = null;
+  document.querySelector('.modal-title').textContent = 'Catat Barang Masuk';
+  document.getElementById('fItem').disabled = false;
+  document.getElementById('fDate').disabled = false;
+  document.getElementById('fItem').value = '';
+  if(tomSelectInstance) { tomSelectInstance.enable(); tomSelectInstance.setValue(''); }
+  document.getElementById('fQty').value = '';
+  document.getElementById('fSource').value = 'pembelian';
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fExpiry').value = '';
+  document.getElementById('fNotes').value = '';
+  document.getElementById('modal').classList.add('show');
+}
+
+function editTrx(id) {
+  editingId = id;
+  const trx = currentRows.find(r => r.id === id);
+  if(!trx) return;
+  document.querySelector('.modal-title').textContent = 'Edit Transaksi Masuk';
+  document.getElementById('fItem').value = trx.item_id || '';
+  if(tomSelectInstance) { tomSelectInstance.setValue(trx.item_id || ''); tomSelectInstance.disable(); }
+  document.getElementById('fItem').disabled = true;
+  document.getElementById('fDate').value = (trx.transaction_date || trx.batch_date || '').split(' ')[0];
+  document.getElementById('fDate').disabled = true;
+  document.getElementById('fQty').value = trx.quantity;
+  document.getElementById('fSource').value = trx.source_type || trx.source || 'pembelian';
+  document.getElementById('fExpiry').value = trx.batch?.expiry_date ? trx.batch.expiry_date.split(' ')[0] : '';
+  document.getElementById('fNotes').value = trx.notes || '';
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+async function saveIn() {
+  const body = {
+    quantity: parseInt(document.getElementById('fQty').value)||0,
+    source: document.getElementById('fSource').value,
+    expiry_date: document.getElementById('fExpiry').value || null,
+    notes: document.getElementById('fNotes').value.trim() || null,
+  };
+  if (!body.quantity || body.quantity <= 0) { utils.showError('Jumlah harus lebih dari 0.'); return; }
+  
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  
+  try {
+    if (editingId) {
+      await api.put(`/inventory/transactions/${editingId}`, body);
+      utils.showSuccess('Transaksi berhasil diupdate!');
+    } else {
+      body.item_id = document.getElementById('fItem').value;
+      body.batch_date = document.getElementById('fDate').value;
+      if (!body.item_id) { utils.showError('Pilih barang terlebih dahulu.'); btn.disabled=false; return; }
+      if (!body.batch_date) { utils.showError('Tanggal masuk wajib diisi.'); btn.disabled=false; return; }
+      
+      await api.post('/inventory/in', body);
+      utils.showSuccess('Barang masuk berhasil dicatat!');
+    }
+    closeModal(); load();
+  } catch(e) { utils.showError(e.message || 'Gagal menyimpan.'); }
+  
+  btn.disabled = false; btn.textContent = '<i class="fa-solid fa-floppy-disk"></i> Simpan';
+}
+
+init();
+</script>
+</body></html>

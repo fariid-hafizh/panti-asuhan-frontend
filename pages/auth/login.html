@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Login — Panti Asuhan Putri 'Aisyiyah</title>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    .pwd-wrapper { position: relative; }
+    .pwd-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 16px; }
+    .pwd-toggle:hover { color: var(--primary); }
+    .forgot-link { font-size: 11.5px; color: var(--primary); text-decoration: none; float: right; margin-top: 4px; font-weight: 500; }
+    .forgot-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="auth-wrap" style="background: linear-gradient(135deg, var(--bg) 0%, var(--gray-100) 100%);">
+  <div class="auth-card" style="box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); padding: 40px; width: 100%; max-width: 420px; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);">
+    <a href="/" style="display:inline-flex; align-items:center; gap:6px; color:var(--text-muted); text-decoration:none; font-size:12px; margin-bottom:16px; font-weight:500; transition:color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Beranda
+    </a>
+    <div class="auth-logo" style="text-align: center;">
+      <img src="/assets/images/logo.png" alt="Logo Panti Asuhan" style="height: 100px; width: auto; margin-bottom: 16px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
+      <h2 style="font-size: 1.4rem; color: var(--text); margin-bottom: 4px;">Panti Asuhan Putri 'Aisyiyah Wilayah Riau</h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 24px;">Sistem Informasi Pengelolaan Data Barang</p>
+    </div>
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label>Email <span style="color:var(--red)">*</span></label>
+        <input type="email" class="form-control" id="email" placeholder="admin@panti.com" required>
+      </div>
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label>Password <span style="color:var(--red)">*</span></label>
+        <div class="pwd-wrapper">
+          <input type="password" class="form-control" id="password" placeholder="••••••••" required minlength="6">
+          <button type="button" class="pwd-toggle" id="togglePwd" title="Show/Hide Password"><i class="fa-solid fa-eye"></i></button>
+        </div>
+        <a href="/pages/auth/forgot-password.html" class="forgot-link">Lupa Password?</a>
+        <div style="clear: both;"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:15px;" id="btnLogin"><i class="fa-solid fa-right-to-bracket"></i> Masuk ke Sistem</button>
+      <p style="text-align:center;margin-top:20px;font-size:13px;color:#64748b">
+        Belum punya akun? <a href="/pages/auth/register.html" style="color:var(--primary);font-weight:600">Daftar sekarang</a>
+      </p>
+    </form>
+    <div id="loginMsg" style="margin-top:16px"></div>
+  </div>
+</div>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script>
+auth.redirectIfAuth();
+
+// Toggle Password
+document.getElementById('togglePwd').addEventListener('click', function() {
+  const pwd = document.getElementById('password');
+  if (pwd.type === 'password') {
+    pwd.type = 'text';
+    this.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+  } else {
+    pwd.type = 'password';
+    this.innerHTML = '<i class="fa-solid fa-eye"></i>';
+  }
+});
+
+document.getElementById('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true; btn.textContent = 'Memproses...';
+  document.getElementById('loginMsg').innerHTML = '';
+  
+  try {
+    const res = await api.post('/auth/login', { 
+      email: document.getElementById('email').value, 
+      password: document.getElementById('password').value 
+    });
+    auth.save(res.token, res.user);
+    
+    // Show success feedback before redirecting
+    Swal.fire({
+      title: 'Login Berhasil!',
+      text: 'Mengalihkan ke Dashboard...',
+      icon: 'success',
+      timer: 1500,
+      showConfirmButton: false
+    }).then(() => {
+      window.location.href = '/pages/dashboard.html';
+    });
+    
+  } catch(err) {
+    document.getElementById('loginMsg').innerHTML = `<div style="padding:10px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; border-radius:6px; font-size:13px; text-align:center;"><i class="fa-solid fa-triangle-exclamation"></i> ${err.message || 'Login gagal.'}</div>`;
+    btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Masuk ke Sistem';
+  }
+});
+</script>
+</body>
+</html>
+

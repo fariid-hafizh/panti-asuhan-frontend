@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cek Kadaluarsa</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<style>
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<div class="app"><aside id="sidebar" class="sidebar"></aside><div class="main" id="mainWrap">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+<div class="page-header"><div><h2 class="page-title"><i class="fa-regular fa-calendar-days"></i> Cek Kadaluarsa</h2><p class="page-desc">Monitor barang berdasarkan tanggal kadaluarsa</p></div></div>
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('expired')">🔴 Expired</button>
+  <button class="tab-btn" onclick="switchTab('hampir_expired')">🟡 Hampir Expired (&le;7 hari)</button>
+  <button class="tab-btn" onclick="switchTab('aman')">🟢 Aman</button>
+</div>
+<div class="tab-content active" id="tab-expired"><div class="card"><div class="card-body"><div class="table-wrap"><table><thead><tr><th>Barang</th><th>Kategori</th><th>Kadaluarsa</th><th>Sisa Stok</th><th>Status</th></tr></thead><tbody id="tbl-expired"></tbody></table></div></div></div></div>
+<div class="tab-content" id="tab-hampir_expired"><div class="card"><div class="card-body"><div class="table-wrap"><table><thead><tr><th>Barang</th><th>Kategori</th><th>Kadaluarsa</th><th>Sisa Hari</th><th>Sisa Stok</th></tr></thead><tbody id="tbl-hampir_expired"></tbody></table></div></div></div></div>
+<div class="tab-content" id="tab-aman"><div class="card"><div class="card-body"><div class="table-wrap"><table><thead><tr><th>Barang</th><th>Kategori</th><th>Kadaluarsa</th><th>Sisa Hari</th><th>Sisa Stok</th></tr></thead><tbody id="tbl-aman"></tbody></table></div></div></div></div>
+</main></div></div>
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script><script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['expired','hampir_expired','aman'][i]===name));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.toggle('active',c.id==='tab-'+name));
+}
+async function load(){
+  const res=await api.get('/expiry');
+  const fill=(id,rows,cols)=>{
+    document.getElementById(id).innerHTML=rows.length?rows.map(r=>`<tr>${cols(r)}</tr>`).join(''):utils.emptyRow(9, );
+  };
+  fill('tbl-expired',res.expired,r=>`<td>${r.item?.name||'-'}</td><td>${r.item?.category?.name||'-'}</td><td>${utils.formatDate(r.expiry_date)}</td><td>${r.quantity}</td><td>${utils.badge('expired')}</td>`);
+  fill('tbl-hampir_expired',res.hampir_expired,r=>`<td>${r.item?.name||'-'}</td><td>${r.item?.category?.name||'-'}</td><td>${utils.formatDate(r.expiry_date)}</td><td style="color:#f59e0b;font-weight:600">${r.days} hari</td><td>${r.quantity}</td>`);
+  fill('tbl-aman',res.aman,r=>`<td>${r.item?.name||'-'}</td><td>${r.item?.category?.name||'-'}</td><td>${utils.formatDate(r.expiry_date)}</td><td style="color:#16A34A">${r.days} hari</td><td>${r.quantity}</td>`);
+}
+load();
+</script>
+</body></html>
+
+

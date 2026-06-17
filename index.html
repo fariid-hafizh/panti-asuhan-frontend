@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panti Asuhan Putri 'Aisyiyah Wilayah Riau</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --secondary: #dcfce7;
+      --accent: #f59e0b;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --bg: #f8fafc;
+      --white: #ffffff;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+      --radius: 16px;
+      --radius-lg: 24px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; }
+    h1, h2, h3, h4 { font-family: 'Outfit', sans-serif; }
+    a { text-decoration: none; color: inherit; }
+    
+    /* Animations */
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-15px); } 100% { transform: translateY(0px); } }
+
+    /* Navbar */
+    .navbar { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px); padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; position: fixed; width: 100%; top: 0; z-index: 1000; box-shadow: var(--shadow); transition: all 0.3s; }
+    .nav-brand { font-size: 1.25rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 10px; font-family: 'Outfit', sans-serif; }
+    .nav-brand img { height: 45px; width: auto; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
+    .nav-links { display: flex; gap: 2rem; align-items: center; }
+    .nav-links a { color: var(--text); font-weight: 500; transition: color 0.3s; position: relative; }
+    .nav-links a:hover { color: var(--primary); }
+    .nav-links a::after { content:''; position: absolute; width: 0; height: 2px; bottom: -4px; left: 0; background: var(--primary); transition: width 0.3s; }
+    .nav-links a:hover::after { width: 100%; }
+    
+    .btn { padding: 0.6rem 1.5rem; border-radius: 99px; font-weight: 600; cursor: pointer; border: none; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+    .btn-primary { background: var(--primary); color: var(--white); box-shadow: 0 4px 14px 0 rgba(15, 118, 110, 0.39); }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(15, 118, 110, 0.23); color: white;}
+    .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--secondary); transform: translateY(-2px); }
+
+    /* Hero */
+    .hero { 
+      padding: 8rem 5% 4rem;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #f0fdf4 0%, #ccfbf1 100%);
+      position: relative; overflow: hidden;
+    }
+    .hero::before { content: ''; position: absolute; width: 600px; height: 600px; background: rgba(15, 118, 110, 0.05); border-radius: 50%; top: -150px; right: -150px; animation: float 6s ease-in-out infinite; }
+    .hero-content { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; max-width: 1200px; margin: 0 auto; position: relative; z-index: 10; }
+    .hero-text { animation: fadeInLeft 1s ease-out; }
+    .hero-badge { background: #d1fae5; color: #047857; padding: 0.5rem 1.2rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; margin-bottom: 1.5rem; display: inline-block; border: 1px solid #a7f3d0; }
+    .hero h1 { font-size: 3.5rem; font-weight: 800; color: var(--text); margin-bottom: 1.5rem; line-height: 1.2; }
+    .hero h1 span { color: var(--primary); }
+    .hero p { font-size: 1.125rem; color: var(--text-muted); margin-bottom: 2.5rem; line-height: 1.8; }
+    .hero-buttons { display: flex; gap: 1rem; }
+    .hero-image { position: relative; animation: float 8s ease-in-out infinite; }
+    .hero-image img { width: 100%; border-radius: var(--radius-lg); box-shadow: var(--shadow-xl); border: 8px solid white; object-fit: cover; aspect-ratio: 4/3; }
+
+    /* Sections */
+    .section { padding: 5rem 5%; position: relative; }
+    .section-alt { background: white; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .section-header { text-align: center; margin-bottom: 4rem; }
+    .section-title { font-size: 2.5rem; color: var(--text); margin-bottom: 1rem; }
+    .section-subtitle { color: var(--text-muted); max-width: 600px; margin: 0 auto; font-size: 1.1rem; }
+
+    /* Cards */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; }
+    
+    .card { background: white; padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow); transition: all 0.3s ease; border: 1px solid #f1f5f9; height: 100%; }
+    .card:hover { transform: translateY(-10px); box-shadow: var(--shadow-lg); border-color: var(--secondary); }
+    .card-icon { width: 60px; height: 60px; background: var(--secondary); color: var(--primary); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 1.5rem; transition: transform 0.3s; }
+    .card:hover .card-icon { transform: scale(1.1) rotate(5deg); }
+    .card h3 { font-size: 1.25rem; margin-bottom: 1rem; color: var(--text); }
+    .card p { color: var(--text-muted); line-height: 1.6; }
+
+    /* Stats */
+    .stats-wrapper { background: var(--primary); border-radius: var(--radius-lg); padding: 4rem; color: white; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 3rem; text-align: center; position: relative; overflow: hidden; box-shadow: var(--shadow-xl); }
+    .stats-wrapper::before { content: ''; position: absolute; width: 300px; height: 300px; background: rgba(255,255,255,0.1); border-radius: 50%; top: -100px; left: -100px; }
+    .stat-item h2 { font-size: 3rem; margin-bottom: 0.5rem; font-weight: 800; }
+    .stat-item p { font-size: 1.1rem; opacity: 0.9; }
+
+    /* Org Chart */
+    .org-card { text-align: center; background: white; padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .org-avatar { width: 100px; height: 100px; background: var(--secondary); border-radius: 50%; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; }
+    .org-card h4 { font-size: 1.2rem; color: var(--text); margin-bottom: 0.25rem; }
+    .org-card span { color: var(--primary); font-weight: 500; font-size: 0.9rem; }
+
+    /* Contact & Map */
+    .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; background: var(--white); padding: 3rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+    .contact-info h3 { font-size: 1.8rem; margin-bottom: 1.5rem; }
+    .contact-item { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; }
+    .contact-icon { font-size: 1.25rem; color: var(--primary); background: var(--secondary); padding: 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .map-container { border-radius: var(--radius); overflow: hidden; height: 400px; box-shadow: var(--shadow); }
+    .map-container iframe { width: 100%; height: 100%; border: none; }
+
+    /* Gallery */
+    .gallery-scroll-container { display: flex; overflow-x: auto; gap: 1.5rem; padding: 1rem 0; scroll-snap-type: x mandatory; }
+    .gallery-scroll-container::-webkit-scrollbar { height: 8px; }
+    .gallery-scroll-container::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+    .gallery-item { flex: 0 0 300px; height: 250px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); transition: transform 0.3s; scroll-snap-align: start; cursor: pointer; }
+    .gallery-item:hover { transform: scale(1.03); z-index: 10; position: relative; }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+    .modal-overlay.active { display: flex; opacity: 1; }
+    .modal-content { max-width: 90%; max-height: 90vh; border-radius: var(--radius); box-shadow: var(--shadow-xl); object-fit: contain; }
+    .modal-close { position: absolute; top: 20px; right: 30px; color: white; font-size: 2.5rem; font-weight: bold; cursor: pointer; transition: color 0.3s; }
+    .modal-close:hover { color: var(--primary); }
+
+    /* Footer */
+    .footer { background: #0f172a; color: var(--white); padding: 4rem 5% 2rem; margin-top: 2rem; border-top: 4px solid var(--primary); }
+    .footer-content { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 3rem; margin-bottom: 3rem; }
+    .footer-col h3 { font-size: 1.2rem; margin-bottom: 1.5rem; color: white; }
+    .footer-col p, .footer-col a { color: #94a3b8; line-height: 1.8; transition: color 0.3s; }
+    .footer-col a:hover { color: var(--primary); }
+    .footer-bottom { text-align: center; padding-top: 2rem; border-top: 1px solid #1e293b; color: #94a3b8; font-size: 0.9rem; }
+
+    @keyframes fadeInLeft { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+    
+    /* Responsive */
+    @media (max-width: 992px) {
+      .hero-content { grid-template-columns: 1fr; text-align: center; }
+      .hero-text { margin: 0 auto; }
+      .hero h1 { font-size: 2.8rem; }
+      .hero-buttons { justify-content: center; }
+      .contact-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .nav-links { display: none; } /* Add hamburger menu for real implementation */
+      .hero h1 { font-size: 2.2rem; }
+      .section { padding: 3rem 1rem; }
+      .stats-wrapper { padding: 2rem; gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <img src="/assets/images/logo.png" alt="Logo Panti">
+      Panti Asuhan 'Aisyiyah Wilayah Riau
+    </div>
+    <div class="nav-links">
+      <a href="#profil">Profil</a>
+      <a href="#program">Program</a>
+      <a href="#kegiatan">Kegiatan</a>
+      <a href="#kontak">Kontak</a>
+      <a href="/pages/auth/login.html" class="btn btn-outline" style="padding:0.4rem 1.2rem;">Masuk</a>
+      <a href="/pages/auth/register.html" class="btn btn-primary" style="padding:0.4rem 1.2rem;">Daftar</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <div class="hero-content">
+      <div class="hero-text">
+        <div class="hero-badge">Sistem Informasi Pengelolaan Data Barang</div>
+        <h1>Pengelolaan Panti Lebih Efisien & <span>Transparan</span></h1>
+        <p>Sistem Informasi Panti Asuhan Putri 'Aisyiyah Wilayah Riau merupakan sistem pengelolaan data dan informasi panti untuk membantu administrasi, pelayanan, dan transparansi lembaga.</p>
+        <div class="hero-buttons">
+          <a href="/pages/auth/login.html" class="btn btn-primary">Login ke Sistem <i class="fa-solid fa-arrow-right"></i></a>
+          <a href="#profil" class="btn btn-outline">Pelajari Lebih Lanjut</a>
+        </div>
+      </div>
+      <div class="hero-image">
+        <!-- Placeholder for hero image, assuming panti-landscape exists -->
+        <img src="/assets/images/panti-landscape.jpeg" alt="Panti Asuhan Putri 'Aisyiyah" onerror="this.src='https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'">
+      </div>
+    </div>
+  </header>
+
+  <!-- Profil Panti -->
+  <section class="section section-alt" id="profil">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Profil Panti Asuhan</h2>
+        <p class="section-subtitle">Mengenal lebih dekat Panti Asuhan Putri 'Aisyiyah Wilayah Riau</p>
+      </div>
+      
+      <div class="grid-4" style="margin-bottom: 4rem;">
+        <div class="card">
+          <div class="card-icon"><i class="fa-solid fa-building-columns"></i></div>
+          <h3>Sejarah Singkat</h3>
+          <p>Panti Asuhan Putri 'Aisyiyah Riau didirikan pada Desember 1979 berdasarkan keputusan Musywil 1975, sebagai bentuk kepedulian terhadap anak-anak yatim, piatu, dan dhuafa.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><i class="fa-solid fa-bullseye"></i></div>
+          <h3>Visi</h3>
+          <p>Terwujudnya Panti Asuhan Puteri Aisyiyah sebagai panti asuhan yang dapat melahirkan anak-anak yang beriman, bertaqwa, berilmu pengetahuan, berakhlakul karimah, serta mandiri ditengah masyarakat.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><i class="fa-solid fa-rocket"></i></div>
+          <h3>Misi</h3>
+          <p>Melahirkan sumber daya manusia yang berpendidikan, berkualitas, beriman, bertaqwa, serta bersikap sesuai dengan ajaran Islam dan berguna bagi umat.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><i class="fa-solid fa-medal"></i></div>
+          <h3>Akreditasi A</h3>
+          <p>Telah mendapatkan nilai Akreditasi "A" pada tahun 2020 oleh tim assesor dan diperpanjang secara resmi sampai dengan tahun 2030.</p>
+        </div>
+      </div>
+
+      <div class="stats-wrapper">
+        <div class="stat-item">
+          <h2>1979</h2>
+          <p>Tahun Berdiri</p>
+        </div>
+        <div class="stat-item">
+          <h2>A</h2>
+          <p>Akreditasi Panti</p>
+        </div>
+        <div class="stat-item">
+          <h2>45</h2>
+          <p>Anak Asuh</p>
+        </div>
+        <div class="stat-item">
+          <h2>30</h2>
+          <p>Kamar Asrama</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Program Panti -->
+  <section class="section" id="program">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Program Unggulan</h2>
+        <p class="section-subtitle">Program-program yang kami laksanakan untuk membina anak asuh menjadi generasi yang mandiri dan berprestasi.</p>
+      </div>
+      
+      <div class="grid-4">
+        <div class="card">
+          <div class="card-icon"><i class="fa-solid fa-book"></i></div>
+          <h3>Pendidikan</h3>
+          <p>Dukungan pendidikan formal mulai dari tingkat dasar hingga perguruan tinggi, serta bimbingan belajar tambahan di asrama.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><i class="fa-solid fa-mosque"></i></div>
+          <h3>Keagamaan</h3>
+          <p>Tahfidz Al-Qur'an, kajian keislaman rutin, pembiasaan ibadah sunnah, dan pembinaan aqidah akhlak.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><i class="fa-solid fa-scissors"></i></div>
+          <h3>Keterampilan</h3>
+          <p>Kerajinan sabun, manik-manik, komputer, menjahit, membordir, memasak, Drum Band, Tapak Suci, dan Paduan Suara.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><i class="fa-solid fa-seedling"></i></div>
+          <h3>Pembinaan Karakter</h3>
+          <p>Pengembangan kepemimpinan, kedisiplinan, kemandirian, dan keterampilan sosial melalui organisasi panti.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Struktur Organisasi -->
+  <section class="section section-alt" id="organisasi">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Struktur Organisasi</h2>
+        <p class="section-subtitle">Susunan pengurus Panti Asuhan Putri 'Aisyiyah Wilayah Riau</p>
+      </div>
+      
+      <div class="grid-4" style="justify-content: center;">
+        <div class="org-card">
+          <div class="org-avatar"><i class="fa-solid fa-user"></i></div>
+          <h4>Hj. Sri Paulina, S.Ag</h4>
+          <span>Kepala Panti</span>
+        </div>
+        <div class="org-card">
+          <div class="org-avatar"><i class="fa-solid fa-user"></i></div>
+          <h4>Wirniza, S.I.kom</h4>
+          <span>Sekretaris</span>
+        </div>
+        <div class="org-card">
+          <div class="org-avatar"><i class="fa-solid fa-user"></i></div>
+          <h4>Eliza Susanti, SE</h4>
+          <span>Bendahara</span>
+        </div>
+        <div class="org-card">
+          <div class="org-avatar"><i class="fa-solid fa-user"></i></div>
+          <h4>Masni Kamallia, M.Psi</h4>
+          <span>Pengasuh Asrama</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kegiatan & Galeri (Placeholder for real implementation) -->
+  <section class="section" id="kegiatan">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Kegiatan & Galeri</h2>
+        <p class="section-subtitle">Dokumentasi aktivitas sehari-hari dan event spesial di Panti Asuhan.</p>
+      </div>
+      <div class="gallery-scroll-container">
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery1.jpeg')"><img src="/assets/images/galeri/gallery1.jpeg" alt="Galeri 1"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery2.jpeg')"><img src="/assets/images/galeri/gallery2.jpeg" alt="Galeri 2"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery3.jpeg')"><img src="/assets/images/galeri/gallery3.jpeg" alt="Galeri 3"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery4.jpeg')"><img src="/assets/images/galeri/gallery4.jpeg" alt="Galeri 4"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery5.jpeg')"><img src="/assets/images/galeri/gallery5.jpeg" alt="Galeri 5"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery6.jpeg')"><img src="/assets/images/galeri/gallery6.jpeg" alt="Galeri 6"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery7.jpeg')"><img src="/assets/images/galeri/gallery7.jpeg" alt="Galeri 7"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery8.jpeg')"><img src="/assets/images/galeri/gallery8.jpeg" alt="Galeri 8"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery9.jpeg')"><img src="/assets/images/galeri/gallery9.jpeg" alt="Galeri 9"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery10.jpeg')"><img src="/assets/images/galeri/gallery10.jpeg" alt="Galeri 10"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery11.jpeg')"><img src="/assets/images/galeri/gallery11.jpeg" alt="Galeri 11"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery12.jpeg')"><img src="/assets/images/galeri/gallery12.jpeg" alt="Galeri 12"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery13.jpeg')"><img src="/assets/images/galeri/gallery13.jpeg" alt="Galeri 13"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery14.jpeg')"><img src="/assets/images/galeri/gallery14.jpeg" alt="Galeri 14"></div>
+        <div class="gallery-item" onclick="openModal('/assets/images/galeri/gallery15.jpeg')"><img src="/assets/images/galeri/gallery15.jpeg" alt="Galeri 15"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact & Maps -->
+  <section class="section section-alt" id="kontak">
+    <div class="container">
+      <div class="section-header" style="text-align: left; margin-bottom: 2rem;">
+        <h2 class="section-title">Kontak & Lokasi</h2>
+      </div>
+      <div class="contact-grid">
+        <div class="contact-info">
+          <h3>Hubungi Kami</h3>
+          <p style="color:var(--text-muted); margin-bottom:2.5rem; line-height: 1.8;">Kami sangat menyambut baik kunjungan, pertanyaan, atau niat baik Anda untuk memberikan donasi kepada anak asuh kami.</p>
+          
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fa-solid fa-location-dot"></i></div>
+            <div>
+              <strong style="color: var(--text); font-size: 1.1rem; display: block; margin-bottom: 0.2rem;">Alamat Lengkap</strong>
+              <p style="color:var(--text-muted);font-size:0.95rem; line-height: 1.6;">Jl. Ababil No. 1, Sukajadi, Kota Pekanbaru, Riau</p>
+            </div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fa-solid fa-phone"></i></div>
+            <div>
+              <strong style="color: var(--text); font-size: 1.1rem; display: block; margin-bottom: 0.2rem;">Telepon</strong>
+              <p style="color:var(--text-muted);font-size:0.95rem; line-height: 1.6;">
+                0761-24422 (Telp Panti)<br>
+                +62 812-7659-6258 (Sri Paulina, S.Ag)
+              </p>
+            </div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fa-brands fa-instagram"></i></div>
+            <div>
+              <strong style="color: var(--text); font-size: 1.1rem; display: block; margin-bottom: 0.2rem;">Instagram</strong>
+              <p style="color:var(--text-muted);font-size:0.95rem; line-height: 1.6;">
+                <a href="https://www.instagram.com/lksa.putriaisyiyahwilayahriau?igsh=emU4ZGhrbnRtZjJu" target="_blank" style="color:var(--primary); font-weight: 500;">@LKSAPutriAisyiyahWilayahRiau</a>
+              </p>
+            </div>
+          </div>
+          
+          <a href="https://maps.app.goo.gl/JMriT8cS2XiL1V6c7" target="_blank" class="btn btn-primary" style="margin-top:1.5rem;"><i class="fa-solid fa-map"></i> Buka di Google Maps</a>
+        </div>
+        
+        <div class="map-container">
+          <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3989.65825227181!2d101.44299531475338!3d0.5140619996236968!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31d5ac0c50b69103%3A0xc3f8e583e7bf9157!2sJl.%20KH.%20Ahmad%20Dahlan%20No.104%2C%20Kp.%20Melayu%2C%20Kec.%20Sukajadi%2C%20Kota%20Pekanbaru%2C%20Riau%2028122!5e0!3m2!1sid!2sid!4v1692110294112!5m2!1sid!2sid" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-col" style="grid-column: span 2;">
+        <div class="nav-brand" style="margin-bottom: 1rem; color: white;">
+          <img src="/assets/images/logo.png" alt="Logo">
+          Panti Asuhan 'Aisyiyah Wilayah Riau
+        </div>
+        <p style="max-width: 400px; margin-bottom: 1.5rem;">Sistem Informasi Pengelolaan Data Barang untuk menunjang transparansi, akuntabilitas, dan efisiensi manajemen Panti Asuhan Putri 'Aisyiyah Wilayah Riau.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tautan Cepat</h3>
+        <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+          <a href="#profil">Profil Panti</a>
+          <a href="#program">Program Unggulan</a>
+          <a href="#kegiatan">Galeri & Kegiatan</a>
+          <a href="#kontak">Kontak Kami</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h3>Sistem Admin</h3>
+        <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+          <a href="/pages/auth/login.html">Login Admin</a>
+          <a href="/pages/auth/register.html">Buat Akun Baru</a>
+          <a href="/pages/auth/forgot-password.html">Lupa Password</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 Panti Asuhan Putri 'Aisyiyah Wilayah Riau. Sistem Informasi Pengelolaan Data Barang. Developed by XI RPL 1.</p>
+    </div>
+  </footer>
+
+  <!-- Modal untuk Galeri -->
+  <div class="modal-overlay" id="galleryModal" onclick="closeModal(event)">
+    <span class="modal-close" onclick="closeModal(event)">&times;</span>
+    <img class="modal-content" id="modalImage">
+  </div>
+
+  <script>
+    // Simple navbar scroll effect
+    window.addEventListener('scroll', () => {
+      const nav = document.querySelector('.navbar');
+      if (window.scrollY > 50) {
+        nav.style.background = 'rgba(255, 255, 255, 0.98)';
+        nav.style.boxShadow = 'var(--shadow-lg)';
+      } else {
+        nav.style.background = 'rgba(255, 255, 255, 0.95)';
+        nav.style.boxShadow = 'var(--shadow)';
+      }
+    });
+
+    // Gallery Modal Functions
+    function openModal(imageSrc) {
+      const modal = document.getElementById('galleryModal');
+      const modalImg = document.getElementById('modalImage');
+      modalImg.src = imageSrc;
+      modal.style.display = 'flex';
+      // Memicu reflow sebelum menambahkan kelas aktif untuk animasi
+      void modal.offsetWidth; 
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden'; // Mencegah scrolling pada background
+    }
+
+    function closeModal(e) {
+      if (e.target !== document.getElementById('modalImage')) {
+        const modal = document.getElementById('galleryModal');
+        modal.classList.remove('active');
+        setTimeout(() => {
+          modal.style.display = 'none';
+          document.body.style.overflow = '';
+        }, 300);
+      }
+    }
+  </script>
+</body>
+</html>

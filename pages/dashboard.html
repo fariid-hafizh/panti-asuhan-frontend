@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Panti Asuhan Putri A'isyiyah</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+<div id="g-load"><div class="spinner"></div></div>
+<div class="app">
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main" id="mainWrap">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+
+      <!-- Page Header -->
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-desc" id="greetMsg">Selamat datang kembali <i class="fa-solid fa-hand-wave"></i></p>
+        </div>
+        <span style="font-size:12px;color:var(--text-muted)" id="todayDate"></span>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card"><div class="stat-icon bg-blue"><i class="fa-solid fa-box"></i></div><div><div class="stat-val" id="sItems">-</div><div class="stat-label">Total Barang</div><div class="stat-sub">Jenis Barang</div></div></div>
+        <div class="stat-card"><div class="stat-icon bg-green"><i class="fa-solid fa-chart-column"></i></div><div><div class="stat-val" id="sStok">-</div><div class="stat-label">Total Stok</div><div class="stat-sub">Total Item</div></div></div>
+        <div class="stat-card"><div class="stat-icon bg-orange"><i class="fa-solid fa-triangle-exclamation"></i></div><div><div class="stat-val" id="sMenipis">-</div><div class="stat-label">Barang Menipis</div><div class="stat-sub">Stok di bawah minimum</div></div></div>
+        <div class="stat-card"><div class="stat-icon bg-red"><i class="fa-solid fa-clock"></i></div><div><div class="stat-val" id="sExpired">-</div><div class="stat-label">Hampir Expired</div><div class="stat-sub">Dalam 7 hari</div></div></div>
+        <div class="stat-card"><div class="stat-icon bg-purple"><i class="fa-solid fa-handshake"></i></div><div><div class="stat-val" id="sDonasi">-</div><div class="stat-label">Donasi Bulan Ini</div><div class="stat-sub">Total Donasi</div></div></div>
+        <div class="stat-card"><div class="stat-icon bg-red"><i class="fa-solid fa-money-bill-wave"></i></div><div><div class="stat-val" id="sExpense">-</div><div class="stat-label">Pengeluaran Bulan Ini</div><div class="stat-sub">Total Pengeluaran</div></div></div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="fa-solid fa-chart-column"></i> Grafik Barang Masuk &amp; Keluar (6 Bulan Terakhir)</span>
+          </div>
+          <div class="card-body"><canvas id="chartBarang"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="fa-solid fa-sack-dollar"></i> Grafik Pengeluaran (6 Bulan Terakhir)</span>
+          </div>
+          <div class="card-body"><canvas id="chartExpense"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Notifikasi + Quick Actions -->
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="fa-solid fa-bell"></i> Notifikasi Penting</span>
+            <a href="/pages/settings/index.html#notifications" style="font-size:12px;color:var(--primary)">Lihat semua</a>
+          </div>
+          <div class="card-body" id="notifList"><p class="text-muted" style="font-size:12px">Memuat...</p></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title"><i class="fa-solid fa-bolt"></i> Aksi Cepat</span></div>
+          <div class="card-body">
+            <div class="quick-actions" id="quickActions"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expiring + Low Stock -->
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="fa-solid fa-clock"></i> Barang Hampir Expired</span>
+            <a href="/pages/expiry/index.html" style="font-size:12px;color:var(--primary)">Lihat semua</a>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap"><table><thead><tr><th>No</th><th>Barang</th><th>Sisa Hari</th><th>Status</th></tr></thead>
+            <tbody id="tblExpiring"></tbody></table></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="fa-solid fa-triangle-exclamation"></i> Stok Menipis (Di bawah Limit Minimum)</span>
+            <a href="/pages/items/index.html" style="font-size:12px;color:var(--primary)">Lihat semua</a>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap"><table><thead><tr><th>No</th><th>Barang</th><th>Stok</th><th>Limit Min</th></tr></thead>
+            <tbody id="tblLowStock"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prediksi + Priority -->
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="fa-solid fa-chart-line"></i> Barang Prioritas (Perlu Diperhatikan)</span>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap"><table><thead><tr><th>No</th><th>Kategori</th><th>Barang</th><th>Stok</th><th>Limit Min</th><th>Status</th></tr></thead>
+            <tbody id="tblPriority"></tbody></table></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="fa-solid fa-handshake"></i> Donasi &amp; Request Terbaru</span>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap"><table><thead><tr><th>Donatur</th><th>Jenis</th><th>Nilai</th></tr></thead>
+            <tbody id="tblDonations"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prediksi Kebutuhan -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <span class="card-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Prediksi Kebutuhan (Berdasarkan rata-rata pemakaian 30 hari terakhir)</span>
+          <a href="/pages/predictions/index.html" style="font-size:12px;color:var(--primary)">Lihat semua</a>
+        </div>
+        <div class="card-body" id="predCards" style="display:flex;gap:12px;flex-wrap:wrap">
+          <p class="text-muted" style="font-size:12px">Memuat...</p>
+        </div>
+      </div>
+
+      <!-- Info Sistem -->
+      <div class="card">
+        <div class="card-header"><span class="card-title"><i class="fa-solid fa-circle-info"></i> Informasi Sistem</span></div>
+        <div class="card-body">
+          <div class="grid-3" id="sysInfo">
+            <div class="stat-card"><div class="stat-icon bg-blue"><i class="fa-solid fa-users"></i></div><div><div class="stat-val" id="sUsers">-</div><div class="stat-label">Total Pengguna</div></div></div>
+            <div class="stat-card"><div class="stat-icon bg-green"><i class="fa-solid fa-shield-halved"></i></div><div><div class="stat-val" id="sRoles">5</div><div class="stat-label">Role Aktif</div></div></div>
+            <div class="stat-card"><div class="stat-icon bg-purple"><i class="fa-solid fa-server"></i></div><div><div class="stat-val">Aman</div><div class="stat-label">Database</div></div></div>
+          </div>
+          <div style="margin-top:16px;padding:16px;background:var(--primary-50);border-radius:var(--radius);border-left:4px solid var(--primary)">
+            <p style="font-size:13px;color:var(--primary-700);font-style:italic">"Berbagi kebaikan hari ini, membangun masa depan yang lebih baik."</p>
+            <p style="font-size:12px;color:var(--text-muted);margin-top:4px">— Panti Asuhan Putri A'isyiyah</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/utils.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth();
+layout.init();
+
+// Greeting
+const user = auth.getUser();
+document.getElementById('greetMsg').textContent = `Selamat datang kembali, ${user?.name||''}! <i class="fa-solid fa-hand-wave"></i>`;
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+
+// Quick actions by role
+const QA_ALL = [
+  { icon:'<i class="fa-solid fa-arrow-down"></i>', label:'Barang Masuk',  href:'/pages/inventory/in.html',    color:'bg-green', min:'sekretaris' },
+  { icon:'<i class="fa-solid fa-arrow-up"></i>', label:'Barang Keluar', href:'/pages/inventory/out.html',   color:'bg-blue',  min:'sekretaris' },
+  { icon:'<i class="fa-solid fa-clipboard-list"></i>', label:'Request',       href:'/pages/requests/index.html',  color:'bg-orange',min:'pengurus' },
+  { icon:'<i class="fa-solid fa-handshake"></i>', label:'Donasi',        href:'/pages/donations/index.html', color:'bg-purple',min:'sekretaris' },
+  { icon:'<i class="fa-solid fa-sack-dollar"></i>', label:'Pengeluaran',   href:'/pages/expenses/index.html',  color:'bg-red',   min:'sekretaris' },
+  { icon:'<i class="fa-solid fa-file-lines"></i>', label:'Laporan',       href:'/pages/reports/index.html',   color:'bg-gray',  min:'ketua' },
+  { icon:'<i class="fa-solid fa-check"></i>', label:'Approval',      href:'/pages/approvals/index.html', color:'bg-green', min:'ketua' },
+];
+document.getElementById('quickActions').innerHTML = QA_ALL.filter(q=>canSee(q.min)).map(q=>`
+  <a href="${q.href}" class="qa-btn">
+    <div class="qa-icon ${q.color}">${q.icon}</div>
+    <div class="qa-label">${q.label}</div>
+  </a>`).join('');
+
+let cBarang, cExpense;
+
+async function loadDashboard() {
+  utils.loading(true);
+  try {
+    const res = await api.get('/dashboard');
+    const { stats, charts, notifications, tables, predictions } = res;
+
+    // Stats
+    document.getElementById('sItems').textContent   = utils.formatNum(stats.total_items);
+    document.getElementById('sStok').textContent    = utils.formatNum(stats.total_stok);
+    document.getElementById('sMenipis').textContent = stats.barang_menipis;
+    document.getElementById('sExpired').textContent = stats.hampir_expired;
+    document.getElementById('sDonasi').textContent  = utils.formatRupiah(stats.donasi_bulan_ini);
+    document.getElementById('sExpense').textContent = utils.formatRupiah(stats.pengeluaran_bulan_ini);
+
+    // Charts
+    if (cBarang) cBarang.destroy();
+    cBarang = new Chart(document.getElementById('chartBarang').getContext('2d'), {
+      type:'bar', data:{labels:charts.barang.labels,datasets:[
+        {label:'Masuk', data:charts.barang.masuk, backgroundColor:'rgba(22,163,74,.7)', borderRadius:5},
+        {label:'Keluar',data:charts.barang.keluar,backgroundColor:'rgba(239,68,68,.65)',borderRadius:5}
+      ]}, options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}
+    });
+
+    if (cExpense) cExpense.destroy();
+    cExpense = new Chart(document.getElementById('chartExpense').getContext('2d'), {
+      type:'line', data:{labels:charts.expense.labels,datasets:[
+        {label:'Pengeluaran',data:charts.expense.values,borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,.1)',fill:true,tension:.4,pointRadius:4}
+      ]}, options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}
+    });
+
+    // Notifications
+    const nl = document.getElementById('notifList');
+    nl.innerHTML = notifications.length ? notifications.slice(0,5).map(n=>`
+      <div class="notif-item ${!n.is_read?'unread':''}">
+        <div class="notif-dot ${n.is_read?'read':''}"></div>
+        <div><div style="font-size:13px;font-weight:600">${n.title}</div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${n.message}</div></div>
+        <button class="btn-icon del" onclick="deleteNotifDash(event, ${n.id})" title="Hapus" style="margin-left:auto;"><i class="fa-solid fa-trash"></i></button>
+      </div>`).join('')
+    : '<p style="font-size:12.5px;color:var(--text-muted)"><i class="fa-solid fa-check"></i> Tidak ada notifikasi baru.</p>';
+
+    // Tables
+    const fill = (id, rows, fn, emptyMsg) => {
+      document.getElementById(id).innerHTML = rows?.length ? rows.map(fn).join('') : utils.emptyRow(5, emptyMsg);
+    };
+
+    fill('tblExpiring', tables.expiring_soon,
+      (r,i)=>`<tr><td>${i+1}</td><td>${r.item?.name||'-'}</td><td style="color:${r.days<=3?'var(--red)':'var(--orange)'}"><b>${r.days??'-'}</b> hari</td><td>${utils.badge(r.days<=0?'expired':'hampir_expired')}</td></tr>`
+    );
+    fill('tblLowStock', tables.low_stock,
+      (r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td><td style="color:var(--red);font-weight:600">${r.current_stock}</td><td>${r.stock_min}</td></tr>`
+    );
+    fill('tblPriority', tables.priority||[],
+      (r,i)=>`<tr><td>${i+1}</td><td>${r.category?.name||'-'}</td><td>${r.name}</td><td>${r.current_stock}</td><td>${r.stock_min}</td><td>${utils.badge(r.status)}</td></tr>`
+    );
+    fill('tblDonations', tables.donations,
+      r=>`<tr><td>${r.donator_name}</td><td>${utils.badge(r.donation_type)}</td><td>${r.monetary_amount?utils.formatRupiah(r.monetary_amount):'Barang'}</td></tr>`
+    );
+
+    // Predictions cards
+    document.getElementById('predCards').innerHTML = predictions.slice(0,3).map(p=>`
+      <div style="flex:1;min-width:160px;padding:14px;background:var(--gray-50);border-radius:var(--radius);border:1px solid var(--border)">
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px">${p.item}</div>
+        <div style="font-size:12px;color:var(--text-muted)">Akan habis dalam</div>
+        <div style="font-size:20px;font-weight:700;color:${p.days_left!==null&&p.days_left<=7?'var(--red)':'var(--primary)'};margin:4px 0">${p.days_left!==null?p.days_left+' hari':'- hari'}</div>
+        <div style="font-size:11.5px;color:var(--text-muted)">Est. kebutuhan <b>${p.recommended} ${p.unit}</b></div>
+      </div>`).join('') || '<p class="text-muted" style="font-size:12px">Belum ada data pemakaian.</p>';
+
+    // System info
+    document.getElementById('sUsers').textContent = stats.total_users || '-';
+
+  } catch(e) { console.error(e); }
+  utils.loading(false);
+}
+
+async function deleteNotifDash(e, id) {
+  e.stopPropagation();
+  try { await api.delete(`/notifications/${id}`); loadDashboard(); layout.loadNotifCount(); } 
+  catch(err) { utils.showError('Gagal menghapus notifikasi'); }
+}
+
+loadDashboard();
+</script>
+</body></html>
+

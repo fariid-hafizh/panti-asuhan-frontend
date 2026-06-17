@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pengeluaran Dana — Panti Asuhan Putri 'Aisyiyah</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+<div id="g-load"><div class="spinner"></div></div>
+<div class="app">
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main" id="mainWrap">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div><h1 class="page-title"><i class="fa-solid fa-sack-dollar"></i> Pengeluaran Dana</h1><p class="page-desc">Catat dan pantau pengeluaran operasional</p></div>
+        <button class="btn btn-primary" onclick="openModal()" id="btnAdd">+ Catat Pengeluaran</button>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="stats-grid" style="margin-bottom:16px">
+        <div class="stat-card"><div class="stat-icon bg-red"><i class="fa-solid fa-money-bill-wave"></i></div><div><div class="stat-val" id="totalBulanIni">-</div><div class="stat-label">Pengeluaran Bulan Ini</div></div></div>
+        <div class="stat-card"><div class="stat-icon bg-orange"><i class="fa-solid fa-clipboard-list"></i></div><div><div class="stat-val" id="totalCount">-</div><div class="stat-label">Jumlah Transaksi</div></div></div>
+        <div class="stat-card"><div class="stat-icon bg-blue">🏷️</div><div><div class="stat-val" id="catTerbesar">-</div><div class="stat-label">Kategori Terbesar</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Riwayat Pengeluaran</span>
+          <select class="form-control" id="fFilterCat" style="width:160px;font-size:12px" onchange="load()">
+            <option value="">Semua Kategori</option>
+            <option value="pembelian">Pembelian</option>
+            <option value="operasional">Operasional</option>
+            <option value="lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th>Jumlah</th><th>Catatan</th><th>Dicatat Oleh</th><th>Aksi</th></tr></thead>
+            <tbody id="tableBody"><tr><td colspan="8" class="text-center text-muted" style="padding:20px">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="modal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><h3 class="modal-title">Catat Pengeluaran</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Keterangan <span style="color:var(--red)">*</span></label>
+        <input type="text" class="form-control" id="fDesc" required placeholder="cth: Pembelian Beras 100kg"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Kategori</label>
+          <select class="form-control" id="fCat">
+            <option value="pembelian">🛒 Pembelian</option>
+            <option value="operasional"><i class="fa-solid fa-gear"></i> Operasional</option>
+            <option value="lainnya">📎 Lainnya</option>
+          </select></div>
+        <div class="form-group"><label>Tanggal <span style="color:var(--red)">*</span></label>
+          <input type="date" class="form-control" id="fDate"></div>
+      </div>
+      <div class="form-group"><label>Jumlah (Rp) <span style="color:var(--red)">*</span></label>
+        <input type="number" class="form-control" id="fAmount" min="1" placeholder="0"></div>
+      <div class="form-group"><label>Catatan</label>
+        <textarea class="form-control" id="fNotes" rows="2" placeholder="Keterangan tambahan..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveExpense()" id="btnSave"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/config.js"></script><script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script><script src="/assets/js/utils.js"></script><script src="/assets/js/layout.js"></script>
+<script>
+auth.requireAuth(); layout.init();
+const canManage = canSee('sekretaris');
+if (!canManage) document.getElementById('btnAdd').style.display = 'none';
+document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+
+async function load() {
+  const tb = document.getElementById('tableBody');
+  const cat = document.getElementById('fFilterCat').value;
+  tb.innerHTML = `<tr><td colspan="8" class="text-center text-muted" style="padding:20px">Memuat...</td></tr>`;
+  try {
+    const url = `/expenses?per_page=100${cat?'&category='+cat:''}`;
+    const res = await api.get(url);
+    const rows = res.data?.data || res.data || [];
+
+    // Stats
+    const now = new Date(); const thisMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    const bulanIni = rows.filter(r => r.expense_date?.startsWith(thisMonth));
+    const totalBulan = bulanIni.reduce((s, r) => s + parseFloat(r.amount||0), 0);
+    document.getElementById('totalBulanIni').textContent = utils.formatRupiah(totalBulan);
+    document.getElementById('totalCount').textContent = rows.length + ' transaksi';
+    // Kategori terbesar
+    const byCat = {};
+    rows.forEach(r => { byCat[r.category] = (byCat[r.category]||0) + parseFloat(r.amount||0); });
+    const maxCat = Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById('catTerbesar').textContent = maxCat ? maxCat[0] : '-';
+
+    if (!rows.length) { tb.innerHTML = utils.emptyRow(8); return; }
+    tb.innerHTML = rows.map((r, i) => `<tr>
+      <td>${i+1}</td>
+      <td>${utils.formatDate(r.expense_date)}</td>
+      <td>${r.description}</td>
+      <td>${utils.badge(r.category)}</td>
+      <td style="color:var(--red);font-weight:600">${utils.formatRupiah(r.amount)}</td>
+      <td style="font-size:12px;max-width:140px">${r.notes||'-'}</td>
+      <td style="font-size:12px">${r.user?.name||'-'}</td>
+      <td>${canManage ? `<button class="btn-icon del" onclick="deleteExpense(${r.id},'${r.description.replace(/'/g,"\\'")}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : ''}</td>
+    </tr>`).join('');
+  } catch(e) { tb.innerHTML = utils.emptyRow(8, 'Gagal memuat data.'); }
+}
+
+function openModal() {
+  document.getElementById('fDesc').value = '';
+  document.getElementById('fCat').value = 'pembelian';
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fAmount').value = '';
+  document.getElementById('fNotes').value = '';
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+async function saveExpense() {
+  const body = {
+    description: document.getElementById('fDesc').value.trim(),
+    category: document.getElementById('fCat').value,
+    amount: parseFloat(document.getElementById('fAmount').value)||0,
+    expense_date: document.getElementById('fDate').value,
+    notes: document.getElementById('fNotes').value.trim() || null,
+  };
+  if (!body.description) { utils.showError('Keterangan wajib diisi.'); return; }
+  if (!body.amount || body.amount <= 0) { utils.showError('Jumlah harus lebih dari 0.'); return; }
+  if (!body.expense_date) { utils.showError('Tanggal wajib diisi.'); return; }
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try { await api.post('/expenses', body); utils.showSuccess('Pengeluaran dicatat!'); closeModal(); load(); }
+  catch(e) { utils.showError(e.message || 'Gagal menyimpan.'); }
+  btn.disabled = false; btn.textContent = '<i class="fa-solid fa-floppy-disk"></i> Simpan';
+}
+
+async function deleteExpense(id, name) {
+  const r = await utils.showConfirm(`Hapus pengeluaran "${name}"?`, 'Ya, Hapus');
+  if (!r.isConfirmed) return;
+  try { await api.delete(`/expenses/${id}`); utils.showSuccess('Pengeluaran dihapus.'); load(); }
+  catch(e) { utils.showError(e.message); }
+}
+
+load();
+</script>
+</body></html>
